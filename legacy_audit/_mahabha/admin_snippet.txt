@@ -1,0 +1,170 @@
+﻿                                     </script>
+                                     <?php
+                                         $rowIndex = 0;
+                                         foreach($all_donors as $donor):
+                                             $rowIndex++;
+                                            $donor_blob = strtolower($donor['receipt_no'].' '.$donor['donor_name'].' '.$donor['donor_phone'].' '.$donor['donor_whatsapp'].' '.$donor['donor_address'].' '.$donor['receiver_name'].' '.$donor['class_name'].' '.($donor['month_plan'] ?? '').' '.($donor['status'] ?? ''));
+                                            $donor_digits = preg_replace('/\D+/', '', $donor['donor_whatsapp'] ?: $donor['donor_phone']);
+                                            if (strlen($donor_digits) === 10) { $donor_digits = '91'.$donor_digits; }
+                                            
+                                            $isVer = $donor['is_verified'] == 1 ? '1' : '0';
+                                            $statStr = $donor['status'] ?? '';
+                                            $planStr = $donor['month_plan'] ?? '';
+                                            $monthStr = $donor['donation_month'] ?? '';
+                                    ?>
+                                    <tr class="hover:bg-gray-50 donor-row"
+                                        data-index="<?php echo $rowIndex; ?>"
+                                        data-amount="<?php echo $donor['amount']; ?>"
+<?php
+                                            $js_class = htmlspecialchars(json_encode((string)$donor['class_name']), ENT_QUOTES);
+                                            $js_blob = htmlspecialchars(json_encode((string)$donor_blob), ENT_QUOTES);
+                                            $js_status = htmlspecialchars(json_encode((string)$statStr), ENT_QUOTES);
+                                            $js_dmonth = htmlspecialchars(json_encode((string)$monthStr), ENT_QUOTES);
+                                            $js_mplan = htmlspecialchars(json_encode((string)$planStr), ENT_QUOTES);
+                                            $js_dkey = htmlspecialchars(json_encode((string)(strtolower(trim($donor['donor_name'])) . '_' . preg_replace('/\D+/', '', $donor['donor_whatsapp'] ?: $donor['donor_phone']))), ENT_QUOTES);
+                                        ?>
+                                        x-show="
+                                            (selectedClass === 'All Classes' || selectedClass === <?php echo $js_class; ?>) && 
+                                            <?php echo $js_blob; ?>.includes(searchQuery.toLowerCase()) &&
+                                            (
+                                                (filterStatus !== 'Pending' && 
+                                                 (filterStatus === 'All' || 
+                                                  (filterStatus === 'Verified' && '<?php echo $isVer; ?>' === '1') || 
+                                                  (filterStatus === 'Unverified' && '<?php echo $isVer; ?>' === '0')
+                                                 ) &&
+                                                 (filterMonth === 'All' || <?php echo $js_dmonth; ?>.includes(filterMonth))
+                                                )
+                                                ||
+                                                (filterStatus === 'Pending' && filterMonth === 'All' && !['Received', 'Handed Over'].includes(<?php echo $js_status; ?>))
+                                                ||
+                                                (filterStatus === 'Pending' && filterMonth !== 'All' && 
+                                                 <?php echo $rowIndex; ?> === (window.donorLatestRow && window.donorLatestRow[<?php echo $js_dkey; ?>]) && 
+                                                 <?php echo $js_mplan; ?> !== '' && !<?php echo $js_mplan; ?>.includes('One Time') && 
+                                                 !(window.donorPayments && window.donorPayments[<?php echo $js_dkey; ?>] ? window.donorPayments[<?php echo $js_dkey; ?>].includes(filterMonth) : false)
+                                                )
+                                            ) &&
+                                            (filterPlan === 'All' || 
+                                             (filterPlan === '10 Month' && (<?php echo $js_dmonth; ?>.includes('10 Months') || <?php echo $js_mplan; ?>.includes('10 Months') || <?php echo $js_dmonth; ?>.includes('All Months') || <?php echo $js_mplan; ?>.includes('All Months'))) || 
+                                             (filterPlan === '100' && <?php echo $js_mplan; ?>.includes('100')) || 
+                                             (filterPlan === '200' && <?php echo $js_mplan; ?>.includes('200')) || 
+                                             (filterPlan === '500' && <?php echo $js_mplan; ?>.includes('500')) ||
+                                             (filterPlan === '1000' && <?php echo $js_mplan; ?>.includes('1000')) ||
+                                             (filterPlan === 'One Time' && (<?php echo $js_mplan; ?>.includes('One Time') || <?php echo $js_dmonth; ?>.includes('One Time') || (<?php echo $js_dmonth; ?> === '' && <?php echo $js_mplan; ?> === '')))
+                                            )
+                                        ">
+                                        <td class="py-4 px-6 font-semibold text-gray-700 text-center sl-no">
+                                            <?php echo htmlspecialchars($donor['sl_no']); ?>
+                                        </td>
+                                        <td class="py-4 px-6 font-semibold text-gray-900">
+                                            <?php echo htmlspecialchars($donor['receipt_no']); ?>
+                                            <div class="text-xs text-indigo-600 font-bold mt-0.5" title="Donation Date"><i class="fa-regular fa-calendar-check mr-1"></i><?php echo date('d M Y', strtotime($donor['donation_date'] ?? $donor['created_at'])); ?></div>
+                                        </td>
+                                        <td class="py-4 px-6 font-semibold text-gray-900">
+                                            <?php echo htmlspecialchars($donor['donor_name']); ?>
+                                            <div class="text-xs text-gray-500 font-normal mt-0.5"><i class="fa-solid fa-phone mr-1"></i><?php echo htmlspecialchars($donor['donor_phone'] ?: 'N/A'); ?></div>
+                                            <?php if(!empty($donor['donor_whatsapp'])): ?>
+                                            <div class="text-xs text-green-600 font-bold mt-0.5"><i class="fa-brands fa-whatsapp mr-1"></i><?php echo htmlspecialchars($donor['donor_whatsapp']); ?></div>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="py-4 px-6 text-center">
+                                            <?php 
+                                            $donation_months = $donor['donation_month'] ?? '';
+                                            $plan = $donor['month_plan'] ?? '';
+                                            
+                                            // Fallback for older entries where plan might contain 'One Time Payment'
+                                            if ($donation_months === 'One Time Payment' || $plan === 'One Time Payment' || ($donation_months === '' && $plan === '')) {
+                                                echo '<span class="bg-indigo-100 text-indigo-700 px-2 py-1 rounded text-xs font-bold whitespace-nowrap">' . ($plan ?: 'One Time Payment') . '</span>';
+                                            } else {
+                                                if ($plan) echo '<div class="text-[11px] font-bold text-indigo-600 mb-1.5 text-center uppercase tracking-wider">' . htmlspecialchars($plan) . '</div>';
+                                                $all_months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'];
+                                                $is_all = (stripos($donation_months, '10 Months') !== false || stripos($donation_months, 'All Months') !== false || stripos($plan, 'All Months') !== false);
+                                                echo '<div class="grid grid-cols-5 gap-1.5 justify-center min-w-[160px] mx-auto" title="' . htmlspecialchars($plan) . '">';
+                                                foreach($all_months as $m) {
+                                                    $is_active = $is_all || stripos($donation_months, $m) !== false;
+                                                    $paid_in_other = isset($donor_payments[$dkey][$m]);
+                                                    
+                                                    if ($is_active || $paid_in_other) {
+                                                        $receipt_data = $is_active ? $donor : $donor_payments[$dkey][$m];
+                                                        $is_verified = ($receipt_data['is_verified'] ?? 0) == 1;
+                                                        $r_status = $receipt_data['status'] ?? 'Received';
+                                                        if ($r_status === 'Received') {
+                                                            if ($is_verified) {
+                                                                $bg = 'bg-emerald-500 text-white border-emerald-600 shadow-sm hover:bg-emerald-600';
+                                                            } else {
+                                                                $bg = 'bg-blue-500 text-white border-blue-600 shadow-sm hover:bg-blue-600';
+                                                            }
+                                                        } else {
+                                                            $bg = 'bg-gray-800 text-white border-gray-900 shadow-sm hover:bg-gray-700';
+                                                        }
+                                                        
+                                                        // Calculate amount per month
+                                                        $r_months = array_filter(array_map('trim', explode(',', $receipt_data['donation_month'] ?? '')));
+                                                        $num_months = count($r_months);
+                                                        if (stripos($receipt_data['donation_month'] ?? '', '10 Months') !== false || 
+                                                            stripos($receipt_data['donation_month'] ?? '', 'All Months') !== false || 
+                                                            stripos($receipt_data['month_plan'] ?? '', 'All Months') !== false) {
+                                                            $num_months = 10;
+                                                        }
+                                                        if ($num_months === 0) $num_months = 1;
+                                                        $amount_per_month = $receipt_data['amount'] / $num_months;
+                                                        
+                                                        $json_data = htmlspecialchars(json_encode([
+                                                            'id' => $receipt_data['id'] ?? 0,
+                                                            'is_verified' => $is_verified ? 1 : 0,
+                                                            'receipt_no' => $receipt_data['receipt_no'],
+                                                            'donor_name' => $receipt_data['donor_name'],
+                                                            'donor_address' => $receipt_data['donor_address'] ?? $donor['donor_address'],
+                                                            'amount' => $amount_per_month,
+                                                            'donation_date' => date('d M Y', strtotime($receipt_data['donation_date'] ?? $receipt_data['created_at'])),
+                                                            'month_plan' => $receipt_data['month_plan'] ?? $plan,
+                                                            'donation_month' => $m,
+                                                            'donation_month_full' => $m,
+                                                            'status' => $r_status,
+                                                            'donor_whatsapp' => preg_replace('/\D+/', '', $receipt_data['donor_whatsapp'] ?: $receipt_data['donor_phone']),
+                                                            'donor_phone' => preg_replace('/\D+/', '', $receipt_data['donor_whatsapp'] ?: $receipt_data['donor_phone']),
+                                                            'receiver_name' => $receipt_data['receiver_name'] ?? $donor['receiver_name'],
+                                                            'receiver_class' => $receipt_data['receiver_class'] ?? $donor['class_name'] ?? '',
+                                                            'receiver_reg' => $receipt_data['receiver_reg'] ?? $donor['receiver_reg'] ?? ''
+                                                        ]), ENT_QUOTES, 'UTF-8');
+                                                        
+                                                        echo '<button @click.stop="$dispatch(\'open-month-receipt\', ' . $json_data . ')" type="button" class="cursor-pointer text-[10px] sm:text-xs font-bold border rounded px-1 py-1 text-center whitespace-nowrap tracking-tight transition ' . $bg . '" title="View Receipt">' . $m . '</button>';
+                                                    } else {
+                                                        $bg = 'bg-gray-50 text-gray-400 border-gray-200';
+                                                        echo '<div class="text-[10px] sm:text-xs font-bold border rounded px-1 py-1 text-center whitespace-nowrap tracking-tight ' . $bg . '">' . $m . '</div>';
+                                                    }
+                                                }
+                                                echo '</div>';
+                                            }
+                                            ?>
+                                        </td>
+                                        <td class="py-4 px-6 text-gray-600"><?php echo htmlspecialchars($donor['donor_address'] ?: 'N/A'); ?></td>
+                                        <td class="py-4 px-6"><?php echo htmlspecialchars($donor['receiver_name']); ?><div class="text-xs text-gray-500"><?php echo htmlspecialchars($donor['class_name']); ?></div></td>
+                                        <td class="py-4 px-6 font-extrabold text-emerald-600 text-right">
+                                            <span x-show="filterStatus !== 'Pending' || filterMonth === 'All'">&#8377;<?php echo number_format($donor['amount'], 2); ?></span>
+                                            <span x-show="filterStatus === 'Pending' && filterMonth !== 'All'" class="text-red-500">&#8377;0.00</span>
+                                        </td>
+                                        <td class="py-4 px-6 text-center">
+                                            <span x-show="filterStatus !== 'Pending' || filterMonth === 'All'">
+                                                <?php if ($donor['status'] == 'Received'): ?>
+                                                    <span class="inline-block bg-blue-100 text-blue-700 px-2 py-1 rounded text-[10px] font-bold mb-1">Received</span>
+                                                <?php elseif ($donor['status'] == 'Handed Over'): ?>
+                                                    <span class="inline-block bg-yellow-100 text-yellow-700 px-2 py-1 rounded text-[10px] font-bold mb-1">Handed Over</span>
+                                                <?php else: ?>
+                                                    <span class="inline-block bg-gray-100 text-gray-600 px-2 py-1 rounded text-[10px] font-bold mb-1">Not Given</span>
+                                                <?php endif; ?>
+                                            </span>
+                                            <span style="display: none;" x-show="filterStatus === 'Pending' && filterMonth !== 'All'" class="inline-block bg-red-100 text-red-700 px-2 py-1 rounded text-[10px] font-bold mb-1">
+                                                Pending for <span x-text="filterMonth"></span>
+                                            </span>
+                                            <br>
+                                            <?php if ($donor['is_verified'] == 1): ?>
+                                                <span x-show="filterStatus !== 'Pending' || filterMonth === 'All'" class="inline-flex items-center gap-1 bg-green-100 text-green-700 px-2 py-0.5 rounded text-[10px] font-bold"><i class="fa-solid fa-check-circle"></i> Verified</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="py-4 px-6 text-right whitespace-nowrap">
+                                            <button @click="editDonorAmount(<?php echo $donor['id']; ?>, '<?php echo addslashes($donor['donor_name']); ?>', <?php echo $donor['amount']; ?>, $event)" class="text-blue-600 hover:text-blue-800 mx-1" title="Edit Amount"><i class="fa-solid fa-pen-to-square"></i></button>
+                                            <?php $current_dkey = strtolower(trim($donor['donor_name'])) . '_' . preg_replace('/\D+/', '', $donor['donor_whatsapp'] ?: $donor['donor_phone']); ?>
+                                            <button @click="openRenewAdmin(<?php echo $donor['receiver_id']; ?>, '<?php echo addslashes($donor['donor_name']); ?>', '<?php echo addslashes($donor['donor_phone']); ?>', '<?php echo addslashes($donor['donor_whatsapp']); ?>', '<?php echo addslashes($donor['month_plan'] ?? ''); ?>', '<?php echo addslashes(isset($donor_payments[$current_dkey]) ? implode(',', array_keys($donor_payments[$current_dkey])) : ''); ?>')" class="text-indigo-600 hover:text-indigo-800 mx-1" title="Renew"><i class="fa-solid fa-arrows-rotate"></i></button>
+                                            <a href="https://wa.me/<?php echo htmlspecialchars($donor_digits); ?>?text=<?php echo urlencode('Thank you for supporting AL MAHABAH.'); ?>" target="_blank" class="text-green-600 hover:text-green-800 mx-1"><i class="fa-brands fa-whatsapp"></i></a>
+                                        </td>
+                                    </tr>

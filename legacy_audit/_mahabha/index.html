@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mahabba - Receipt Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary: #059669; /* Emerald 600 */
+            --primary-dark: #047857; /* Emerald 700 */
+            --bg-color: #f0fdf4; /* Emerald 50 */
+            --text-main: #1f2937;
+            --text-light: #6b7280;
+            --white: #ffffff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-color) 0%, #d1fae5 100%);
+            min-height: 100vh;
+            color: var(--text-main);
+            padding: 2rem 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            color: var(--primary-dark);
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-light);
+            font-size: 1.1rem;
+        }
+
+        .container {
+            display: flex;
+            gap: 2rem;
+            max-width: 1000px;
+            width: 100%;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 450px;
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            color: var(--primary-dark);
+            border-bottom: 2px solid #d1fae5;
+            padding-bottom: 0.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 10px;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+            background: var(--white);
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.2);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 1rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(5, 150, 105, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        /* Receipt Styles */
+        .receipt-container {
+            width: 100%;
+            max-width: 450px;
+            position: relative;
+        }
+
+        .receipt {
+            background: var(--white);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+            position: relative;
+            /* Using a specific width for rendering consistency */
+            width: 400px; 
+            margin: 0 auto;
+        }
+
+        .receipt-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 2rem 1.5rem;
+            text-align: center;
+            position: relative;
+        }
+
+        .receipt-header::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 0;
+            right: 0;
+            height: 20px;
+            background: radial-gradient(circle, var(--white) 10px, transparent 11px);
+            background-size: 22px 20px;
+            background-position: center bottom;
+        }
+
+        .receipt-header h3 {
+            font-size: 1.8rem;
+            margin-bottom: 0.25rem;
+            letter-spacing: 1px;
+        }
+
+        .receipt-header p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .receipt-body {
+            padding: 2rem 1.5rem;
+        }
+
+        .receipt-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px dashed #e5e7eb;
+        }
+
+        .receipt-row:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .receipt-label {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .receipt-value {
+            font-weight: 600;
+            color: var(--text-main);
+            text-align: right;
+        }
+
+        .amount-highlight {
+            font-size: 1.5rem;
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+
+        .receipt-footer {
+            background: #f9fafb;
+            padding: 1rem;
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--text-light);
+            border-top: 1px dashed #e5e7eb;
+        }
+        
+        .loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+    </style>
+    <link rel="icon" type="image/png" href="favicon.png">
+</head>
+<body>
+
+    <header>
+        <h1>Mahabba Collection</h1>
+        <p>Generate & Send Digital Receipts via WhatsApp</p>
+    </header>
+
+    <div class="container">
+        <!-- Form Section -->
+        <div class="card">
+            <h2>Campaigner Details</h2>
+            
+            <div class="form-group">
+                <label for="date">Date</label>
+                <input type="date" id="date" required>
+            </div>
+
+            <div class="form-group">
+                <label for="name">Name</label>
+                <input type="text" id="name" placeholder="Enter full name" required>
+            </div>
+
+            <div class="form-group">
+                <label for="phone">WhatsApp Number</label>
+                <input type="tel" id="phone" placeholder="Ex: 919876543210 (include country code)" required>
+            </div>
+
+            <div class="form-group">
+                <label for="amount">Amount (&#8377;)</label>
+                <input type="number" id="amount" placeholder="0.00" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="purpose">Purpose / Remarks</label>
+                <input type="text" id="purpose" placeholder="Donation, Zakat, etc." value="Donation">
+            </div>
+
+            <button class="btn" id="generateBtn" onclick="processReceipt()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                Generate & Send to WhatsApp
+            </button>
+        </div>
+
+        <!-- Receipt Preview Section -->
+        <div class="receipt-container">
+            <h2 style="text-align: center;">Live Preview</h2>
+            <div class="receipt" id="receiptDOM">
+                <div class="receipt-header">
+                    <h3>MAHABBA</h3>
+                    <p>Official Receipt</p>
+                </div>
+                <div class="receipt-body">
+                    <div class="receipt-row">
+                        <span class="receipt-label">Receipt No:</span>
+                        <span class="receipt-value" id="r-id">#MB-1001</span>
+                    </div>
+                    <div class="receipt-row">
+                        <span class="receipt-label">Date:</span>
+                        <span class="receipt-value" id="r-date">--</span>
+                    </div>
+                    <div class="receipt-row">
+                        <span class="receipt-label">Received From:</span>
+                        <span class="receipt-value" id="r-name">--</span>
+                    </div>
+                    <div class="receipt-row">
+                        <span class="receipt-label">Purpose:</span>
+                        <span class="receipt-value" id="r-purpose">--</span>
+                    </div>
+                    <div class="receipt-row" style="align-items: center; margin-top: 1rem;">
+                        <span class="receipt-label">Amount Received:</span>
+                        <span class="receipt-value amount-highlight">&#8377;<span id="r-amount">0</span></span>
+                    </div>
+                </div>
+                <div class="receipt-footer">
+                    Thank you for your generous contribution.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Set today's date as default
+        document.getElementById('date').valueAsDate = new Date();
+        
+        // Live Preview Updater
+        const inputs = ['name', 'date', 'amount', 'purpose'];
+        inputs.forEach(id => {
+            document.getElementById(id).addEventListener('input', (e) => {
+                let val = e.target.value;
+                if(val === '') val = '--';
+                document.getElementById('r-' + id).innerText = val;
+            });
+        });
+
+        async function processReceipt() {
+            const btn = document.getElementById('generateBtn');
+            const name = document.getElementById('name').value;
+            let phone = document.getElementById('phone').value;
+            const amount = document.getElementById('amount').value;
+            const date = document.getElementById('date').value;
+
+            if(!name || !phone || !amount) {
+                alert("Please fill Name, Phone, and Amount!");
+                return;
+            }
+            
+            // Clean phone number (remove spaces, +, etc)
+            phone = phone.replace(/[^0-9]/g, '');
+            // Auto add 91 if it's 10 digits
+            if(phone.length === 10) phone = '91' + phone;
+
+            // Generate Random Receipt ID
+            document.getElementById('r-id').innerText = '#MB-' + Math.floor(1000 + Math.random() * 9000);
+            
+            // Update preview just in case
+            document.getElementById('r-name').innerText = name;
+            document.getElementById('r-date').innerText = date;
+            document.getElementById('r-amount').innerText = amount;
+            document.getElementById('r-purpose').innerText = document.getElementById('purpose').value || '--';
+
+            btn.classList.add('loading');
+            btn.innerHTML = 'Generating...';
+
+            // Wait a brief moment to let UI update
+            await new Promise(r => setTimeout(r, 100));
+
+            const receiptElement = document.getElementById('receiptDOM');
+            
+            try {
+                // Generate Canvas
+                const canvas = await html2canvas(receiptElement, {
+                    scale: 2, // High quality
+                    backgroundColor: '#ffffff',
+                    logging: false
+                });
+
+                const textMessage = `നമസ്കാരം ${name},\n\nനിങ്ങളുടെ സംഭാവനയായ &#8377;${amount} ലഭിച്ചു. സ്നേഹത്തിനും സഹകരണത്തിനും നന്ദി!\n\nരസീത് ഇതിനോടൊപ്പം അയക്കുന്നു.`;
+
+                canvas.toBlob(async function(blob) {
+                    const file = new File([blob], 'Mahabba_Receipt.png', { type: 'image/png' });
+
+                    // 1. Try Mobile Web Share API first (Native sharing)
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        try {
+                            await navigator.share({
+                                title: 'Donation Receipt',
+                                text: textMessage,
+                                files: [file]
+                            });
+                            resetBtn(btn);
+                            return; // Success
+                        } catch (e) {
+                            console.log('User cancelled share or it failed', e);
+                            // Fallthrough to desktop method
+                        }
+                    }
+
+                    // 2. Desktop Method: Copy image to clipboard, then open WhatsApp Web
+                    try {
+                        await navigator.clipboard.write([
+                            new ClipboardItem({ 'image/png': blob })
+                        ]);
+                        
+                        alert("✅ രസീത് (Image) കോപ്പി ചെയ്തിട്ടുണ്ട്!\n\nഇനി വാട്സ്ആപ്പ് ഓപ്പൺ ആകുമ്പോൾ മെസ്സേജ് ബോക്സിൽ ക്ലിക്ക് ചെയ്ത് 'Paste' (Ctrl+V) ചെയ്യുക. എന്നിട്ട് സെൻഡ് ചെയ്യുക.");
+                        
+                        // Open WhatsApp
+                        let waLink = `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(textMessage)}`;
+                        
+                        // Check if mobile (fallback if navigator.share failed)
+                        if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+                            waLink = `whatsapp://send?phone=${phone}&text=${encodeURIComponent(textMessage)}`;
+                        }
+                        
+                        window.open(waLink, '_blank');
+                    } catch (e) {
+                        console.error('Clipboard write failed:', e);
+                        // 3. Fallback: Just open WhatsApp with text and ask them to download image manually
+                        alert("⚠️ ഫോട്ടോ ഓട്ടോമാറ്റിക് ആയി കോപ്പി ചെയ്യാൻ നിങ്ങളുടെ ബ്രൗസറിൽ സാധിച്ചില്ല. വാട്സ്ആപ്പ് ഓപ്പൺ ആകുമ്പോൾ മെസ്സേജ് അയക്കാം, പക്ഷെ ഫോട്ടോ മാനുവൽ ആയി ഫോണിൽ നിന്ന് സെലക്ട് ചെയ്യണം.");
+                        window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(textMessage)}`, '_blank');
+                    }
+                    
+                    resetBtn(btn);
+                }, 'image/png');
+
+            } catch (error) {
+                console.error("Error generating receipt:", error);
+                alert("Error generating receipt!");
+                resetBtn(btn);
+            }
+        }
+
+        function resetBtn(btn) {
+            btn.classList.remove('loading');
+            btn.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg> Generate & Send to WhatsApp`;
+        }
+    </script>
+</body>
+</html>

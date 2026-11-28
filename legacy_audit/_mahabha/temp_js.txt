@@ -1,0 +1,195 @@
+﻿<script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('receiversData', () => ({
+                filter: 'all',
+                allCampaigners: <?php echo json_encode($all_receivers_data); ?>,
+                copyColumns: {
+                    hn: true,
+                    name: true,
+                    phone: true,
+                    status: false,
+                    donors: true,
+                    collected: true
+                },
+                get filteredCampaigners() {
+                    return this.allCampaigners.filter(r => {
+                        if(this.filter === 'all') return true;
+                        if(this.filter === 'started') return r.donors > 0;
+                        if(this.filter === 'not_started') return r.donors == 0;
+                        if(this.filter === 'target_completed') return r.donors >= 2;
+                        if(this.filter === 'not_target_completed') return r.donors < 2;
+                        return true;
+                    });
+                },
+                exportData(type) {
+                    let headers = [];
+                    if(this.copyColumns.hn) headers.push("HN");
+                    if(this.copyColumns.name) headers.push("Campaigner Name");
+                    if(this.copyColumns.phone) headers.push("Phone Number");
+                    if(this.copyColumns.status) headers.push("Status");
+                    if(this.copyColumns.donors) headers.push("Donors Count");
+                    if(this.copyColumns.collected) headers.push("Collected Amount");
+                    
+                    let data = [headers];
+                    
+                    let sortedCampaigners = [...this.filteredCampaigners].sort((a, b) => {
+                        let aHn = parseInt(a.hn_number) || 0;
+                        let bHn = parseInt(b.hn_number) || 0;
+                        return aHn - bHn;
+                    });
+                    
+                    sortedCampaigners.forEach(r => {
+                        let row = [];
+                        let phoneStr = r.phone ? r.phone : "No Phone";
+                        
+                        if(this.copyColumns.hn) row.push(r.hn_number);
+                        if(this.copyColumns.name) row.push(r.name);
+                        if(this.copyColumns.phone) row.push(phoneStr);
+                        if(this.copyColumns.status) row.push(r.status);
+                        if(this.copyColumns.donors) row.push(r.donors);
+                        if(this.copyColumns.collected) row.push(r.status === 'Started' ? parseFloat(r.collected) : 0);
+                        
+                        data.push(row);
+                    });
+                    
+                    let fileName = '<?php echo $leader_class; ?>_Campaigners_List_' + this.filter;
+
+                    if(type === 'excel') {
+                        let ws = XLSX.utils.aoa_to_sheet(data);
+                        let wb = XLSX.utils.book_new();
+                        XLSX.utils.book_append_sheet(wb, ws, 'Campaigners');
+                        XLSX.writeFile(wb, fileName + '.xlsx');
+                    } else if(type === 'pdf') {
+                        const { jsPDF } = window.jspdf;
+                        const doc = new jsPDF();
+                        doc.text('<?php echo $leader_class; ?> Campaigners Report (' + this.filter.replace(/_/g, ' ').toUpperCase() + ')', 14, 15);
+                        doc.autoTable({
+                            head: [data[0]],
+                            body: data.slice(1),
+                            startY: 20,
+                            theme: 'grid',
+                            styles: { fontSize: 9 }
+                        });
+                        doc.save(fileName + '.pdf');
+                    } else if(type === 'copy') {
+                        let text = data.map(row => row.join("\t")).join("\n");
+                        navigator.clipboard.writeText(text).then(() => {
+                            alert("Table data copied to clipboard! You can paste it into Excel or Word.");
+                        }).catch(err => {
+                            alert("Failed to copy data. Please try again.");
+                        });
+                    } else if(type === 'whatsapp') {
+                        let text = data[0].join(" - ") + "\n\n";
+                        let bodyLines = data.slice(1).map(row => {
+                            return row.map((val, i) => {
+                                if (headers[i] === "HN" || headers[i] === "Donors Count" || headers[i] === "Collected Amount") {
+                                    return `*${val}*`;
+                                }
+                                return val;
+                            }).join(" | ");
+                        });
+                        text += bodyLines.join("\n");
+                        navigator.clipboard.writeText(text).then(() => {
+                            alert("Data copied to clipboard! You can now paste it in WhatsApp.");
+                        }).catch(err => {
+                            alert("Failed to copy data. Please try again.");
+                        });
+                    }
+                }
+            }));
+        });
+        
+        const dailyStatsData = <?php echo json_encode($daily_stats); ?>;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            const dailyCanvas = document.getElementById('classDailyCollectionChart');
+            if (dailyCanvas && dailyStatsData.length > 0) {
+                const dailyCtx = dailyCanvas.getContext('2d');
+                
+                const labels = dailyStatsData.map(d => {
+                    const date = new Date(d.date);
+                    return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+                });
+                const receivedData = dailyStatsData.map(d => parseFloat(d.received));
+                const pendingData = dailyStatsData.map(d => parseFloat(d.pending));
+                
+                new Chart(dailyCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'Received',
+                                data: receivedData,
+                                backgroundColor: '#10b981', // Emerald 500
+                                borderRadius: 4,
+                                barPercentage: 0.6,
+                                categoryPercentage: 0.8
+                            },
+                            {
+                                label: 'Pending',
+                                data: pendingData,
+                                backgroundColor: '#fbbf24', // Amber 400
+                                borderRadius: 4,
+                                barPercentage: 0.6,
+                                categoryPercentage: 0.8
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false,
+                        },
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.dataset.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        if (context.parsed.y !== null) {
+                                            label += new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(context.parsed.y);
+                                        }
+                                        return label;
+                                    }
+                                }
+                            },
+                            legend: {
+                                position: 'top',
+                                align: 'end',
+                                labels: {
+                                    usePointStyle: true,
+                                    boxWidth: 8
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                stacked: true,
+                                grid: { display: false }
+                            },
+                            y: {
+                                stacked: true,
+                                border: { display: false },
+                                grid: {
+                                    color: 'rgba(0,0,0,0.05)'
+                                },
+                                ticks: {
+                                    callback: function(value) {
+                                        if (value >= 1000) {
+                                            return '₹' + (value / 1000) + 'k';
+                                        }
+                                        return '₹' + value;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>

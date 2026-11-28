@@ -1,0 +1,232 @@
+            <div x-show="currentTab === 'class_stats'" x-transition style="display: none;"
+                 x-data="{ 
+                    searchQuery: '', 
+                    cols: { name: true, rec: true, coll: true, donors: true },
+                    exportData(type) {
+                        let table = document.getElementById('classStatsTable');
+                        let rows = Array.from(table.querySelectorAll('tbody tr'));
+                        if (this.searchQuery) {
+                            rows = rows.filter(row => row.style.display !== 'none');
+                        }
+                        
+                        let data = [];
+                        let headers = [];
+                        if(this.cols.rank) headers.push('Rank');
+                        if(this.cols.name) headers.push('Class Name');
+                        if(this.cols.rec) headers.push('Campaigners');
+                        if(this.cols.coll) headers.push('Collected Amount');
+                        if(this.cols.donors) headers.push('Donors');
+                        data.push(headers);
+                        
+                        rows.forEach(row => {
+                            if(row.children.length > 1) {
+                                let rowData = [];
+                                if(this.cols.rank) rowData.push(row.children[0].innerText.trim());
+                                if(this.cols.name) rowData.push(row.children[1].innerText.trim());
+                                if(this.cols.rec) rowData.push(row.children[2].innerText.trim());
+                                if(this.cols.coll) rowData.push(row.children[5].innerText.trim().replace('?', ''));
+                                if(this.cols.donors) rowData.push(row.children[4].innerText.trim().split('\n')[1].replace(' Donors', ''));
+                                data.push(rowData);
+                            }
+                        });
+                        
+                        if(type === 'excel') {
+                            let ws = XLSX.utils.aoa_to_sheet(data);
+                            let wb = XLSX.utils.book_new();
+                            XLSX.utils.book_append_sheet(wb, ws, 'Class Rankings');
+                            XLSX.writeFile(wb, 'AL_MAHABAH_Class_Rankings.xlsx');
+                        } else if(type === 'pdf') {
+                            const { jsPDF } = window.jspdf;
+                            const doc = new jsPDF();
+                            doc.text('AL MAHABAH Class Rankings', 14, 15);
+                            doc.autoTable({
+                                head: [data[0]],
+                                body: data.slice(1),
+                                startY: 20,
+                                theme: 'grid',
+                                styles: { fontSize: 9 }
+                            });
+                            doc.save('AL_MAHABAH_Class_Rankings.pdf');
+                        } else if(type === 'copy') {
+                            let text = data.map(row => row.join('\t')).join('\n');
+                            navigator.clipboard.writeText(text).then(() => {
+                                alert('Table data copied to clipboard! You can paste it into Excel or Word.');
+                            }).catch(err => {
+                                alert('Failed to copy data. Please try again.');
+                            });
+                        } else if(type === 'whatsapp') {
+                            let text = `*AL MAHABAH Class Rankings*\n`;
+                            let now = new Date();
+                            let dateStr = now.toLocaleDateString('en-GB', {day: '2-digit', month: '2-digit', year: '2-digit'}).replace(/\//g, '-');
+                            let timeStr = now.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit', hour12: true}).toLowerCase();
+                            text += `�Ÿ—“️_${dateStr}  I ⏱️${timeStr}_\n_______________________\n\n`;
+                            
+                            let bodyLines = data.slice(1).map(row => {
+                                return row.map((val, i) => {
+                                    if (headers[i] === 'Rank' || headers[i] === 'Class Name' || headers[i] === 'Collected Amount') {
+                                        return `*${val}*`;
+                                    }
+                                    return val;
+                                }).join(' | ');
+                            });
+                            text += bodyLines.join('\n\n');
+                            
+                            text += `\n\n*#Al Mahabah*\n> Finance Directorate \n> ihyaussunna students union\n`;
+                            
+                            navigator.clipboard.writeText(text).then(() => {
+                                alert('Data copied to clipboard! You can now paste it in WhatsApp.');
+                            }).catch(err => {
+                                alert('Failed to copy data. Please try again.');
+                            });
+                        }
+                    }
+                 }">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                    <h2 class="text-2xl font-bold text-gray-900">Class Rankings & Progress</h2>
+                    <div x-data="{ showDownloadModal3: false }" class="relative w-full sm:w-auto">
+                        <button @click="showDownloadModal3 = true" class="w-full sm:w-auto justify-center bg-indigo text-white hover:bg-indigo-700 text-sm px-4 py-2 flex items-center gap-2 rounded-lg font-bold shadow-sm transition-colors">
+                            <i class="fa-solid fa-download"></i> Download Report
+                        </button>
+                        <div x-show="showDownloadModal3" @click.away="showDownloadModal3 = false" class="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-gray-100 p-4 z-50 text-left" style="display: none;">
+                            <h4 class="font-bold text-gray-900 mb-2">Select fields to copy/download:</h4>
+                            <div class="space-y-2 mb-4 text-sm">
+                                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" x-model="cols.name" class="rounded text-royalblue"> Class Name</label>
+                                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" x-model="cols.rec" class="rounded text-royalblue"> Campaigners</label>
+                                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" x-model="cols.coll" class="rounded text-royalblue"> Collected Amount</label>
+                                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" x-model="cols.donors" class="rounded text-royalblue"> Donors</label>
+                            </div>
+                            <div class="flex flex-col gap-2">
+                                <div class="flex gap-2">
+                                    <button @click="exportData('excel'); showDownloadModal3 = false" class="bg-green-600 hover:bg-green-700 text-white text-xs px-3 py-1.5 rounded flex-1"><i class="fa-solid fa-file-excel mr-1"></i> Excel</button>
+                                    <button @click="exportData('pdf'); showDownloadModal3 = false" class="bg-red-600 hover:bg-red-700 text-white text-xs px-3 py-1.5 rounded flex-1"><i class="fa-solid fa-file-pdf mr-1"></i> PDF</button>
+                                </div>
+                                <button @click="exportData('copy'); showDownloadModal3 = false" class="bg-gray-800 hover:bg-black text-white text-xs px-3 py-1.5 rounded w-full"><i class="fa-solid fa-table mr-1"></i> Copy as Table</button>
+                                <button @click="exportData('whatsapp'); showDownloadModal3 = false" class="bg-[#25D366] hover:bg-[#128C7E] text-white text-xs px-3 py-1.5 rounded w-full"><i class="fa-brands fa-whatsapp mr-1"></i> Copy for WhatsApp</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="p-4 border-b border-gray-100 flex flex-wrap gap-4 items-center justify-between bg-gray-50/50">
+                        <div class="relative w-full sm:w-80">
+                            <i class="fa-solid fa-search absolute left-3 top-3 text-gray-400 text-sm"></i>
+                            <input type="text" x-model="searchQuery" placeholder="Search class..." class="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:border-skyblue outline-none">
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse whitespace-nowrap min-w-[500px]" id="classStatsTable">
+                            <thead>
+                                <tr class="bg-white text-xs uppercase tracking-wider text-gray-500 border-b border-gray-100">
+                                    <th class="py-4 px-4 sm:px-6 font-bold">Rank</th>
+                                    <th class="py-4 px-4 sm:px-6 font-bold">Class Name</th>
+                                    <th class="py-4 px-4 sm:px-6 font-bold hidden sm:table-cell">Campaigners</th>
+                                    <th class="py-4 px-4 sm:px-6 font-bold hidden md:table-cell">Target Donors</th>
+                                    <th class="py-4 px-4 sm:px-6 font-bold hidden sm:table-cell">Achieved %</th>
+                                    <th class="py-4 px-4 sm:px-6 font-bold">Collected Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-sm divide-y divide-gray-50">
+                                <?php
+                                $class_stats_query = "
+                                    SELECT r.class_name, 
+                                           COUNT(DISTINCT r.id) as receivers, 
+                                           COALESCE(SUM(d.amount), 0) as collected, 
+                                           COUNT(d.id) as donors
+                                    FROM receivers r 
+                                    LEFT JOIN donations d ON r.id = d.receiver_id AND $status_condition $onetime_condition
+                                    GROUP BY r.class_name
+                                    ORDER BY (COUNT(d.id) / (COUNT(DISTINCT r.id) * 2)) DESC, collected DESC, r.class_name
+                                ";
+                                $class_stats_result = $conn->query($class_stats_query);
+                                $c_rank = 1;
+                                if($class_stats_result && $class_stats_result->num_rows > 0):
+                                    while($crow = $class_stats_result->fetch_assoc()):
+                                ?>
+                                <?php
+                                    $target_donors = $crow['receivers'] * 2;
+                                    $max_target = $crow['receivers'] * 5;
+                                    $achieved_percent = $target_donors > 0 ? min(100, round(($crow['donors'] / $target_donors) * 100, 1)) : 0;
+                                    $max_achieved_percent = $max_target > 0 ? min(100, round(($crow['donors'] / $max_target) * 100, 1)) : 0;
+                                ?>
+                                <tr class="hover:bg-gray-50 transition-colors"
+                                    x-show="'<?php echo strtolower(addslashes($crow['class_name'])); ?>'.includes(searchQuery.toLowerCase())">
+                                    <td class="py-4 px-6">
+                                        <span class="bg-indigo-100 text-indigo-700 text-xs font-bold px-2 py-1 rounded">#<?php echo $c_rank++; ?></span>
+                                    </td>
+                                    <td class="py-4 px-4 sm:px-6">
+                                        <div class="font-bold <?php echo $crow['class_name'] === $leader_class ? 'text-indigo' : 'text-gray-900'; ?> flex flex-wrap items-center gap-2">
+                                            <?php echo htmlspecialchars($crow['class_name']); ?>
+                                            <?php if($crow['class_name'] === $leader_class): ?>
+                                                <span class="text-[10px] bg-indigo text-white px-2 py-0.5 rounded-full">You</span>
+                                            <?php endif; ?>
+                                            <?php if($achieved_percent >= 100): ?>
+                                                <span class="inline-flex items-center gap-1 bg-yellow-100 text-yellow-800 text-[10px] px-2 py-0.5 rounded-full font-bold border border-yellow-200" title="Minimum Target Achieved">
+                                                    <i class="fa-solid fa-medal"></i> Min Target
+                                                </span>
+                                            <?php endif; ?>
+                                        </div>
+                                        <div class="text-xs text-gray-600 mt-2 space-y-1 sm:hidden">
+                                            <div>Campaigners: <?php echo $crow['receivers']; ?></div>
+                                            <?php if ($achieved_percent < 100): ?>
+                                            <div class="flex items-center gap-2">
+                                                <div class="w-16 bg-gray-200 rounded-full h-1.5">
+                                                    <div class="bg-orange-400 h-1.5 rounded-full" style="width: <?php echo $achieved_percent; ?>%"></div>
+                                                </div>
+                                                <span class="font-bold text-gray-700"><?php echo $achieved_percent; ?>% min</span>
+                                            </div>
+                                            <?php else: ?>
+                                            <div class="flex items-center gap-2">
+                                                <div class="w-16 bg-indigo-100 rounded-full h-1.5 border border-indigo-200">
+                                                    <div class="bg-mint h-1.5 rounded-full" style="width: <?php echo $max_achieved_percent; ?>%"></div>
+                                                </div>
+                                                <span class="font-bold text-indigo"><?php echo $max_achieved_percent; ?>% max</span>
+                                            </div>
+                                            <?php endif; ?>
+                                            <div><?php echo $crow['donors']; ?> / <?php echo $achieved_percent < 100 ? $target_donors : $max_target; ?> Donors</div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-4 sm:px-6 text-gray-600 hidden sm:table-cell"><?php echo $crow['receivers']; ?></td>
+                                    <td class="py-4 px-4 sm:px-6 font-bold text-gray-800 hidden md:table-cell">
+                                        <div class="text-sm"><?php echo $achieved_percent < 100 ? $target_donors . ' (Min)' : $max_target . ' (Max)'; ?></div>
+                                    </td>
+                                    <td class="py-4 px-4 sm:px-6 hidden sm:table-cell">
+                                        <?php if ($achieved_percent < 100): ?>
+                                        <div class="flex items-center gap-2 mb-1">
+                                            <div class="w-24 bg-gray-200 rounded-full h-2.5 shadow-inner">
+                                                <div class="bg-orange-400 h-2.5 rounded-full" style="width: <?php echo $achieved_percent; ?>%"></div>
+                                            </div>
+                                            <span class="text-xs font-bold text-gray-700" title="Min Target Progress"><?php echo $achieved_percent; ?>%</span>
+                                        </div>
+                                        <div class="text-[10px] text-gray-500 mt-1"><?php echo $crow['donors']; ?> / <?php echo $target_donors; ?> Donors</div>
+                                        <?php else: ?>
+                                        <div class="flex items-center gap-2 mb-1">
+                                            <div class="w-24 bg-indigo-100 rounded-full h-2.5 border border-indigo-200">
+                                                <div class="bg-mint h-2.5 rounded-full" style="width: <?php echo $max_achieved_percent; ?>%"></div>
+                                            </div>
+                                            <span class="text-xs font-bold text-indigo" title="Max Target Progress"><?php echo $max_achieved_percent; ?>% max</span>
+                                        </div>
+                                        <div class="text-[10px] text-gray-500 mt-1"><?php echo $crow['donors']; ?> / <?php echo $max_target; ?> Donors</div>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="py-4 px-4 sm:px-6 font-bold text-green-600 align-top sm:align-middle">?<?php echo number_format($crow['collected'], 2); ?></td>
+                                </tr>
+                                <?php 
+                                    endwhile;
+                                else:
+                                ?>
+                                <tr>
+                                    <td colspan="6" class="py-12 text-center text-gray-500">
+                                        <i class="fa-solid fa-folder-open text-4xl mb-3 text-gray-300"></i>
+                                        <p>No class statistical data to show.</p>
+                                    </td>
+                                </tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VERIFY PHYSICAL TAB -->

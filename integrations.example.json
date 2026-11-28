@@ -1,0 +1,18 @@
+{
+  "whatsapp": {
+    "wabaId": "",
+    "phoneId": "",
+    "displayPhoneNumber": "",
+    "verifiedName": "",
+    "accessToken": "",
+    "enabled": false
+  },
+  "payment": {
+    "provider": "razorpay",
+    "mode": "test",
+    "keyId": "",
+    "keySecret": "",
+    "webhookSecret": "",
+    "enabled": false
+  }
+}

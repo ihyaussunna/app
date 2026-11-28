@@ -1,0 +1,2013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AL MAHABAH – Modern Donation Platform</title>
+  
+  <!-- Fonts & Stylesheets -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    @font-face {
+      font-family: 'FKL-Dhikk-Bold';
+      src: url('/uploads/FKL-Dhikk-Bold.ttf') format('truetype');
+    }
+    @font-face {
+      font-family: 'FKL-Dhikk-SemiBold';
+      src: url('/uploads/FKL-Dhikk-SemiBold.ttf') format('truetype');
+    }
+  </style>
+  
+  <!-- PWA & Mobile App Support -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0284c7">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="/uploads/mahabba_logo.png">
+
+  <!-- Tailwind CSS & FontAwesome -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#F0F9FF',
+              100: '#E0F2FE',
+              500: '#0EA5E9',
+              600: '#0284C7',
+              700: '#0369A1',
+            },
+            accent: {
+              teal: '#14B8A6',
+              emerald: '#10B981',
+              blue: '#2563EB',
+              cyan: '#06B6D4',
+            }
+          },
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif'],
+            malayalam: ['Anek Malayalam', 'sans-serif'],
+          },
+          boxShadow: {
+            'glass': '0 20px 40px -15px rgba(37, 99, 235, 0.08), 0 0 1px 1px rgba(255, 255, 255, 0.9) inset',
+            'glass-hover': '0 25px 50px -12px rgba(37, 99, 235, 0.15), 0 0 1px 1px rgba(255, 255, 255, 1) inset',
+            'card-float': '0 10px 30px -5px rgba(2, 132, 199, 0.12)',
+            'btn-glow': '0 8px 25px -4px rgba(37, 99, 235, 0.4)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', 'Anek Malayalam', sans-serif;
+      background: linear-gradient(135deg, #F0F6FF 0%, #E8F5FE 45%, #F0FDF4 100%);
+      min-height: 100vh;
+    }
+    .dark body {
+      background: linear-gradient(135deg, #0B1120 0%, #0F172A 50%, #061A23 100%);
+    }
+
+    /* Modern Glassmorphic Cards like user model */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 12px 35px -8px rgba(14, 116, 144, 0.07), 0 1px 3px rgba(0, 0, 0, 0.02);
+    }
+    .dark .glass-card {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Vibrant Gradient Cards */
+    .hero-gradient {
+      background: linear-gradient(135deg, #2563EB 0%, #0EA5E9 55%, #10B981 100%);
+    }
+    
+    .pill-input {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(226, 232, 240, 0.8);
+      transition: all 0.2s ease;
+    }
+    .pill-input:focus {
+      background: #FFFFFF;
+      border-color: #2563EB;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+    }
+    .dark .pill-input {
+      background: rgba(30, 41, 59, 0.7);
+      border-color: rgba(51, 65, 85, 0.8);
+      color: #FFFFFF;
+    }
+    .dark .pill-input:focus {
+      border-color: #38BDF8;
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.15);
+    }
+
+    /* Custom Floating Action Button */
+    .btn-gradient {
+      background: linear-gradient(135deg, #2563EB 0%, #0284C7 60%, #0D9488 100%);
+      box-shadow: 0 8px 20px -3px rgba(37, 99, 235, 0.35);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-gradient:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px -4px rgba(37, 99, 235, 0.48);
+    }
+    .btn-gradient:active {
+      transform: translateY(0);
+    }
+
+    .font-malayalam {
+      font-family: 'Anek Malayalam', sans-serif;
+    }
+  </style>
+</head>
+<body class="text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- TOP APP BAR -->
+  <header class="glass-card sticky top-0 z-40 border-b border-white/60 dark:border-slate-800/80 px-4 md:px-8 py-3.5">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      
+      <!-- BRAND TITLE -->
+      <div>
+        <h1 class="font-display font-extrabold text-xl leading-none tracking-tight text-slate-900 dark:text-white">AL MAHABAH</h1>
+        <p class="text-[11px] font-medium text-slate-400 mt-0.5">Donation Management & Automated WhatsApp Portal</p>
+      </div>
+
+      <!-- CENTER SEARCH BAR (Desktop) -->
+      <div class="hidden md:flex items-center relative w-72 lg:w-96">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 text-slate-400 text-xs"></i>
+        <input type="text" placeholder="Search donors, receipt no, phone..." class="pill-input w-full text-xs rounded-full pl-9 pr-4 py-2 text-slate-800 dark:text-slate-100 focus:outline-none">
+      </div>
+
+      <!-- RIGHT ACTIONS (Notifications & Settings) -->
+      <div class="flex items-center gap-3">
+        
+        <!-- ROLE SELECTOR -->
+        <div class="hidden sm:block">
+          <select id="roleSelector" onchange="switchRole(this.value)" class="pill-input text-xs font-semibold rounded-full px-3 py-1.5 focus:outline-none text-slate-700 dark:text-slate-200 cursor-pointer">
+            <option value="super_admin">👑 Super Admin</option>
+            <option value="receiver" selected>📱 Student Receiver (THQ-1)</option>
+            <option value="class_leader">🏫 Class Leader (NF3)</option>
+            <option value="accountant">💼 Accountant</option>
+          </select>
+        </div>
+
+        <!-- NOTIFICATIONS BUTTON -->
+        <div class="relative">
+          <button onclick="toggleNotificationDropdown()" class="w-10 h-10 rounded-2xl bg-white/90 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-blue-600 shadow-sm transition">
+            <i class="fa-regular fa-bell text-sm"></i>
+            <span id="notifBadge" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 text-white font-bold text-[10px] flex items-center justify-center border-2 border-white dark:border-slate-900 animate-pulse">3</span>
+          </button>
+
+          <!-- NOTIFICATIONS DROPDOWN -->
+          <div id="notifDropdown" class="hidden absolute right-0 mt-3 w-80 sm:w-96 glass-card rounded-3xl p-4 shadow-2xl border border-white dark:border-slate-800 z-50">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div class="flex items-center gap-2">
+                <i class="fa-solid fa-bell text-blue-500 text-sm"></i>
+                <h3 class="font-bold text-xs text-slate-900 dark:text-white">Notifications Center</h3>
+              </div>
+              <button onclick="clearAllNotifications()" class="text-[10px] text-blue-600 dark:text-blue-400 font-semibold hover:underline">Mark all read</button>
+            </div>
+            
+            <div id="notifList" class="mt-2 space-y-2 max-h-72 overflow-y-auto pr-1">
+              <div class="p-2.5 rounded-2xl bg-blue-50/70 dark:bg-slate-800/60 border border-blue-100 dark:border-slate-700/60 flex items-start gap-3">
+                <span class="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center shrink-0 mt-0.5 text-xs"><i class="fa-solid fa-receipt"></i></span>
+                <div class="text-[11px] flex-1">
+                  <p class="font-bold text-slate-900 dark:text-white">New Online Payment Received!</p>
+                  <p class="text-slate-500 dark:text-slate-400">Muhammed Shafi paid ₹500.00 via UPI. Receipt MHB-2026-4821 generated.</p>
+                  <span class="text-[9px] text-slate-400 mt-1 block">Just now</span>
+                </div>
+              </div>
+
+              <div class="p-2.5 rounded-2xl bg-emerald-50/70 dark:bg-slate-800/60 border border-emerald-100 dark:border-slate-700/60 flex items-start gap-3">
+                <span class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5 text-xs"><i class="fa-brands fa-whatsapp"></i></span>
+                <div class="text-[11px] flex-1">
+                  <p class="font-bold text-slate-900 dark:text-white">WhatsApp Receipt Delivered</p>
+                  <p class="text-slate-500 dark:text-slate-400">Receipt with official PDF delivered to Abdul Rasheed (+91 94470 99887).</p>
+                  <span class="text-[9px] text-slate-400 mt-1 block">12 mins ago</span>
+                </div>
+              </div>
+
+              <div class="p-2.5 rounded-2xl bg-purple-50/70 dark:bg-slate-800/60 border border-purple-100 dark:border-slate-700/60 flex items-start gap-3">
+                <span class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center shrink-0 mt-0.5 text-xs"><i class="fa-solid fa-trophy"></i></span>
+                <div class="text-[11px] flex-1">
+                  <p class="font-bold text-slate-900 dark:text-white">NF3 Retains #1 Rank!</p>
+                  <p class="text-slate-500 dark:text-slate-400">Class NF3 crossed ₹1,84,500 collection mark across 135 students.</p>
+                  <span class="text-[9px] text-slate-400 mt-1 block">1 hour ago</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MOBILE APP DOWNLOAD / INSTALL TRIGGER -->
+        <button onclick="openMobileAppModal()" class="px-3 py-2 rounded-2xl bg-gradient-to-r from-blue-600 to-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm hover:opacity-95 transition" title="Get Mobile App">
+          <i class="fa-solid fa-mobile-screen"></i>
+          <span class="hidden sm:inline">Install App</span>
+        </button>
+
+        <!-- SETTINGS MODAL TRIGGER -->
+        <button onclick="openSettingsModal()" class="w-10 h-10 rounded-2xl bg-white/90 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-blue-600 shadow-sm transition" title="App Settings">
+          <i class="fa-solid fa-gear text-sm"></i>
+        </button>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WRAPPER WITH TABS CONTENT (Padded for App Footer Bar) -->
+  <main class="max-w-7xl mx-auto px-4 md:px-8 py-6 pb-28 md:pb-32 space-y-6">
+
+    <!-- ============================================================== -->
+    <!-- TAB 1: EXECUTIVE DASHBOARD (REAL PRODUCTION DATA) -->
+    <!-- ============================================================== -->
+    <section id="tab-dashboard" class="tab-content space-y-6">
+      
+      <!-- HERO BANNER (Fintech Style) -->
+      <div class="hero-gradient p-6 md:p-8 rounded-3xl text-white shadow-xl relative overflow-hidden">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-semibold mb-3">
+              <span class="w-2 h-2 rounded-full bg-emerald-300 animate-ping"></span> Live Campaign Telemetry
+            </div>
+            <h2 class="text-2xl md:text-3xl font-display font-extrabold tracking-tight">Executive Dashboard</h2>
+            <p class="text-xs md:text-sm text-blue-100 max-w-xl mt-1">Real-time collections, donor pledges, and automated WhatsApp delivery tracking.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <button onclick="switchTab('donor-payment')" class="px-5 py-3 rounded-2xl bg-white text-blue-600 font-bold text-xs shadow-lg hover:shadow-xl hover:scale-105 transition flex items-center gap-2">
+              <i class="fa-solid fa-link"></i> Test Donor Payment Link
+            </button>
+            <button onclick="switchTab('receiver-form')" class="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs shadow-lg transition flex items-center gap-2">
+              <i class="fa-solid fa-plus"></i> Record Donation
+            </button>
+          </div>
+        </div>
+        <!-- Abstract glowing circles -->
+        <div class="absolute -right-10 -bottom-10 w-64 h-64 rounded-full bg-white/10 blur-2xl"></div>
+        <div class="absolute left-1/2 -top-10 w-48 h-48 rounded-full bg-emerald-400/20 blur-xl"></div>
+      </div>
+
+      <!-- 5 REAL-TIME PRODUCTION METRIC CARDS (Matching user's live system) -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        
+        <!-- CARD 1: TOTAL COLLECTION -->
+        <div class="glass-card p-5 rounded-3xl shadow-sm hover:shadow-glass-hover transition">
+          <div class="flex justify-between items-center mb-3">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Collection</span>
+            <span class="p-2 rounded-2xl bg-emerald-500/10 text-emerald-600 text-xs"><i class="fa-solid fa-indian-rupee-sign"></i></span>
+          </div>
+          <div class="text-2xl font-display font-extrabold text-slate-900 dark:text-white" id="statTotalCollection">₹ 659,133.00</div>
+          <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full mt-2">
+            ● Live System
+          </span>
+        </div>
+
+        <!-- CARD 2: TOTAL STUDENTS -->
+        <div class="glass-card p-5 rounded-3xl shadow-sm hover:shadow-glass-hover transition">
+          <div class="flex justify-between items-center mb-3">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Students</span>
+            <span class="p-2 rounded-2xl bg-blue-500/10 text-blue-600 text-xs"><i class="fa-solid fa-user-group"></i></span>
+          </div>
+          <div class="text-2xl font-display font-extrabold text-slate-900 dark:text-white">1,202</div>
+          <span class="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 bg-blue-50 dark:bg-blue-950/40 px-2 py-0.5 rounded-full mt-2">
+            Active Campaigners
+          </span>
+        </div>
+
+        <!-- CARD 3: TOTAL DONORS -->
+        <div class="glass-card p-5 rounded-3xl shadow-sm hover:shadow-glass-hover transition">
+          <div class="flex justify-between items-center mb-3">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Donors</span>
+            <span class="p-2 rounded-2xl bg-amber-500/10 text-amber-600 text-xs"><i class="fa-solid fa-heart"></i></span>
+          </div>
+          <div class="text-2xl font-display font-extrabold text-slate-900 dark:text-white">3,464</div>
+          <span class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-600 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-full mt-2">
+            Registered Contributors
+          </span>
+        </div>
+
+        <!-- CARD 4: TODAY'S ENTRY -->
+        <div class="glass-card p-5 rounded-3xl shadow-sm hover:shadow-glass-hover transition">
+          <div class="flex justify-between items-center mb-3">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Today's Entry</span>
+            <span class="p-2 rounded-2xl bg-cyan-500/10 text-cyan-600 text-xs"><i class="fa-solid fa-calendar-day"></i></span>
+          </div>
+          <div class="text-2xl font-display font-extrabold text-cyan-600" id="statTodayEntry">₹ 300.00</div>
+          <span class="inline-flex items-center gap-1 text-[10px] font-bold text-cyan-700 bg-cyan-50 dark:bg-cyan-950/40 px-2 py-0.5 rounded-full mt-2">
+            Nov 22 Entries
+          </span>
+        </div>
+
+        <!-- CARD 5: TOP CLASS -->
+        <div class="glass-card p-5 rounded-3xl shadow-sm hover:shadow-glass-hover transition col-span-2 lg:col-span-1">
+          <div class="flex justify-between items-center mb-3">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Top Class</span>
+            <span class="p-2 rounded-2xl bg-purple-500/10 text-purple-600 text-xs"><i class="fa-solid fa-award"></i></span>
+          </div>
+          <div class="text-2xl font-display font-extrabold text-purple-600">NF3</div>
+          <span class="inline-flex items-center gap-1 text-[10px] font-bold text-purple-700 bg-purple-50 dark:bg-purple-950/40 px-2 py-0.5 rounded-full mt-2">
+            #1 Rank Batch
+          </span>
+        </div>
+
+      </div>
+
+      <!-- CHARTS & TELEMETRY ROW -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- COLLECTION TREND -->
+        <div class="lg:col-span-2 glass-card p-6 rounded-3xl">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Academic Collection Trajectory</h3>
+              <p class="text-xs text-slate-400">10-Month Campaign Analytics (Jun 2026 – Mar 2027)</p>
+            </div>
+            <span class="text-xs bg-slate-100 dark:bg-slate-800 text-slate-500 px-3 py-1 rounded-full font-mono font-bold">₹6.59L Total</span>
+          </div>
+          <div class="h-64">
+            <canvas id="monthlyTrendChart"></canvas>
+          </div>
+        </div>
+
+        <!-- WHATSAPP CLOUD API CARD -->
+        <div class="glass-card p-6 rounded-3xl flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i class="fa-brands fa-whatsapp text-emerald-500 text-lg"></i> WhatsApp Automation
+              </h3>
+              <span class="text-[10px] font-bold bg-emerald-500/20 text-emerald-600 px-2.5 py-0.5 rounded-full">v21.0 Active</span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Official Meta Graph API messaging pipeline for receipts & payment links.</p>
+
+            <div class="space-y-2.5">
+              <div class="flex justify-between items-center text-xs p-3 rounded-2xl bg-white/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700/50">
+                <span class="text-slate-500 flex items-center gap-2"><i class="fa-solid fa-paper-plane text-blue-500"></i> Dispatched Messages</span>
+                <span class="font-bold font-mono text-slate-900 dark:text-white">3,464</span>
+              </div>
+              <div class="flex justify-between items-center text-xs p-3 rounded-2xl bg-white/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700/50">
+                <span class="text-slate-500 flex items-center gap-2"><i class="fa-solid fa-check-double text-slate-400"></i> Delivered</span>
+                <span class="font-bold font-mono text-slate-900 dark:text-white">3,390 (97.8%)</span>
+              </div>
+              <div class="flex justify-between items-center text-xs p-3 rounded-2xl bg-white/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700/50">
+                <span class="text-slate-500 flex items-center gap-2"><i class="fa-solid fa-check-double text-blue-500"></i> Read & Paid</span>
+                <span class="font-bold font-mono text-blue-600">3,120 (90.1%)</span>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="switchTab('whatsapp')" class="w-full mt-4 py-3 btn-gradient text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-2">
+            <i class="fa-solid fa-bolt"></i> Open WhatsApp Broadcast Center
+          </button>
+        </div>
+
+      </div>
+
+      <!-- CLASS LEADERBOARD (NF3 #1) -->
+      <div class="glass-card rounded-3xl overflow-hidden shadow-sm">
+        <div class="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
+          <div>
+            <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Class Collection Rankings</h3>
+            <p class="text-xs text-slate-400">17 Academic Batches ranked by verified collection volume</p>
+          </div>
+          <span class="text-xs font-bold text-blue-600 dark:text-blue-400">Live Synced</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50/80 dark:bg-slate-800/40 text-slate-400 font-semibold uppercase text-[10px] tracking-wider border-b border-slate-100 dark:border-slate-800">
+              <tr>
+                <th class="py-3.5 px-6">Rank</th>
+                <th class="py-3.5 px-6">Class Batch</th>
+                <th class="py-3.5 px-6">Students</th>
+                <th class="py-3.5 px-6">Total Donors</th>
+                <th class="py-3.5 px-6">Total Collection</th>
+                <th class="py-3.5 px-6">Performance</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
+              <tr class="hover:bg-blue-50/40 dark:hover:bg-slate-800/40 transition">
+                <td class="py-3.5 px-6 font-bold text-amber-500"><i class="fa-solid fa-crown mr-1"></i> #1</td>
+                <td class="py-3.5 px-6 font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> NF3 (Nafahat 3rd Year)
+                </td>
+                <td class="py-3.5 px-6 text-slate-500">135 Students</td>
+                <td class="py-3.5 px-6 font-mono font-bold">1,120</td>
+                <td class="py-3.5 px-6 font-mono font-extrabold text-emerald-600 text-sm">₹ 1,84,500.00</td>
+                <td class="py-3.5 px-6">
+                  <div class="w-28 bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+                    <div class="bg-gradient-to-r from-blue-600 to-emerald-400 h-2 rounded-full" style="width: 95%"></div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr class="hover:bg-blue-50/40 dark:hover:bg-slate-800/40 transition">
+                <td class="py-3.5 px-6 font-bold text-slate-400">#2</td>
+                <td class="py-3.5 px-6 font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> THQ (Thahfeezul Quran)
+                </td>
+                <td class="py-3.5 px-6 text-slate-500">35 Students</td>
+                <td class="py-3.5 px-6 font-mono font-bold">680</td>
+                <td class="py-3.5 px-6 font-mono font-extrabold text-emerald-600 text-sm">₹ 1,42,000.00</td>
+                <td class="py-3.5 px-6">
+                  <div class="w-28 bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+                    <div class="bg-gradient-to-r from-blue-600 to-emerald-400 h-2 rounded-full" style="width: 86%"></div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr class="hover:bg-blue-50/40 dark:hover:bg-slate-800/40 transition">
+                <td class="py-3.5 px-6 font-bold text-slate-400">#3</td>
+                <td class="py-3.5 px-6 font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> ID3 (Idadiah 3rd Year)
+                </td>
+                <td class="py-3.5 px-6 text-slate-500">132 Students</td>
+                <td class="py-3.5 px-6 font-mono font-bold">540</td>
+                <td class="py-3.5 px-6 font-mono font-extrabold text-emerald-600 text-sm">₹ 1,12,000.00</td>
+                <td class="py-3.5 px-6">
+                  <div class="w-28 bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+                    <div class="bg-gradient-to-r from-blue-600 to-emerald-400 h-2 rounded-full" style="width: 78%"></div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- TAB 2: DONOR DIRECT PAYMENT CHECKOUT (USER MODEL UI SCREEN 3) -->
+    <!-- ============================================================== -->
+    <section id="tab-donor-payment" class="tab-content space-y-6 hidden">
+      <div class="max-w-md mx-auto">
+        
+        <!-- CARD HEADER (Matching 3rd screen in reference image) -->
+        <div class="glass-card rounded-[36px] p-7 shadow-2xl relative overflow-hidden space-y-6 border border-white/90 dark:border-slate-800">
+          
+          <!-- TOP BACK & TITLE -->
+          <div class="flex items-center justify-between">
+            <button onclick="switchTab('dashboard')" class="w-10 h-10 rounded-2xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-blue-600">
+              <i class="fa-solid fa-chevron-left text-sm"></i>
+            </button>
+            <h3 class="font-display font-extrabold text-lg text-slate-900 dark:text-white">Payment Checkout</h3>
+            <div class="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-slate-800 flex items-center justify-center text-blue-600">
+              <i class="fa-solid fa-shield-halved text-sm"></i>
+            </div>
+          </div>
+
+          <!-- STYLIZED VIRTUAL DONATION CARD (Like image reference) -->
+          <div class="hero-gradient p-6 rounded-3xl text-white shadow-xl relative overflow-hidden">
+            <div class="flex justify-between items-start">
+              <div>
+                <span class="text-[10px] uppercase tracking-wider text-blue-100 font-bold">AL MAHABAH DONATION PLEDGE</span>
+                <p class="text-2xl font-display font-extrabold mt-1" id="checkoutAmountDisplay">₹ 500.00</p>
+              </div>
+              <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center">
+                <i class="fa-solid fa-heart text-white text-lg"></i>
+              </div>
+            </div>
+            
+            <div class="mt-6 flex justify-between items-end text-xs">
+              <div>
+                <span class="text-[9px] text-blue-200 block">Donor Name</span>
+                <span class="font-bold tracking-wide" id="checkoutDonorDisplay">Muhammed Shafi</span>
+              </div>
+              <div class="text-right">
+                <span class="text-[9px] text-blue-200 block">Cleared Month</span>
+                <span class="font-bold font-mono" id="checkoutMonthDisplay">August 2026</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- CHOOSE PAYMENT METHOD (Matching model UI) -->
+          <div class="space-y-4">
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Choose Your Payment Method</label>
+            
+            <!-- UPI APPS (Google Pay / PhonePe / Paytm) -->
+            <label class="p-3.5 rounded-2xl bg-white/90 dark:bg-slate-800/80 border-2 border-blue-500 shadow-sm flex items-center justify-between cursor-pointer transition">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-slate-700 flex items-center justify-center text-blue-600 text-lg">
+                  <i class="fa-solid fa-qrcode"></i>
+                </div>
+                <div>
+                  <p class="font-bold text-xs text-slate-900 dark:text-white">Instant UPI / QR Code</p>
+                  <p class="text-[10px] text-slate-400">Google Pay, PhonePe, Paytm, BHIM</p>
+                </div>
+              </div>
+              <input type="radio" name="payMethod" value="upi" checked class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+            </label>
+
+            <!-- CREDIT / DEBIT CARD -->
+            <label class="p-3.5 rounded-2xl bg-white/60 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-center justify-between cursor-pointer hover:border-blue-400 transition">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-slate-700 flex items-center justify-center text-purple-600 text-lg">
+                  <i class="fa-solid fa-credit-card"></i>
+                </div>
+                <div>
+                  <p class="font-bold text-xs text-slate-900 dark:text-white">Debit / Credit Card</p>
+                  <p class="text-[10px] text-slate-400">Visa, Mastercard, RuPay</p>
+                </div>
+              </div>
+              <input type="radio" name="payMethod" value="card" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+            </label>
+
+            <!-- NET BANKING -->
+            <label class="p-3.5 rounded-2xl bg-white/60 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-center justify-between cursor-pointer hover:border-blue-400 transition">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-slate-700 flex items-center justify-center text-emerald-600 text-lg">
+                  <i class="fa-solid fa-building-columns"></i>
+                </div>
+                <div>
+                  <p class="font-bold text-xs text-slate-900 dark:text-white">Bank Transfer / Net Banking</p>
+                  <p class="text-[10px] text-slate-400">All major Indian banks</p>
+                </div>
+              </div>
+              <input type="radio" name="payMethod" value="bank" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+            </label>
+          </div>
+
+          <!-- DONOR PHONE & RECEIPT DELIVERY ADDRESS -->
+          <div class="space-y-2">
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">WhatsApp for Instant Receipt Delivery</label>
+            <div class="relative">
+              <i class="fa-brands fa-whatsapp absolute left-4 top-3.5 text-emerald-500 text-sm"></i>
+              <input type="tel" id="checkoutPhone" value="+91 98471 23456" class="pill-input w-full text-xs rounded-2xl pl-10 pr-4 py-3 font-semibold text-slate-900 dark:text-white">
+            </div>
+          </div>
+
+          <!-- PAY NOW BUTTON (Model UI vibrant pill button) -->
+          <button onclick="executeDonorPayment()" class="w-full py-4 btn-gradient text-white rounded-2xl font-bold text-sm shadow-xl flex items-center justify-center gap-2 group">
+            <span>Pay ₹500.00 Now</span>
+            <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition text-xs"></i>
+          </button>
+
+          <p class="text-center text-[10px] text-slate-400 flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-lock text-emerald-500"></i> 256-bit Encrypted SSL Gateway • Official IMSU Account
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- TAB 3: RECEIVER FIELD DONATION ENTRY -->
+    <!-- ============================================================== -->
+    <section id="tab-receiver-form" class="tab-content space-y-6 hidden">
+      <div class="max-w-2xl mx-auto glass-card p-8 rounded-3xl shadow-sm border border-white/90 dark:border-slate-800">
+        
+        <div class="flex items-center justify-between pb-4 mb-6 border-b border-slate-100 dark:border-slate-800">
+          <div>
+            <span class="text-[10px] bg-blue-500/10 text-blue-600 font-bold px-2.5 py-0.5 rounded-full uppercase">Field Campaign Mode</span>
+            <h3 class="text-xl font-display font-extrabold text-slate-900 dark:text-white mt-1">Record Donation</h3>
+            <p class="text-xs text-slate-400">Collected by Jazool Sayyid Hashim Bahassan (THQ-1)</p>
+          </div>
+          <div class="text-right">
+            <span class="text-[10px] text-slate-400 block">Receiver Total</span>
+            <span class="font-display font-extrabold text-emerald-600 text-xl">₹ 48,500</span>
+          </div>
+        </div>
+
+        <form onsubmit="handleFieldDonationSubmit(event)" class="space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Donor Full Name *</label>
+              <input type="text" id="fieldDonorName" required placeholder="e.g. Farook" value="FAROOK" class="pill-input w-full text-xs rounded-2xl px-4 py-3 text-slate-900 dark:text-white">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">WhatsApp Number *</label>
+              <input type="tel" id="fieldDonorWhatsApp" required placeholder="e.g. 9847123456" value="9847123456" class="pill-input w-full text-xs rounded-2xl px-4 py-3 text-slate-900 dark:text-white">
+            </div>
+          </div>
+
+          <!-- AMOUNT CHIPS -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Select Donation Amount</label>
+            <div class="grid grid-cols-4 gap-2 mb-2">
+              <button type="button" onclick="setFieldAmount(100)" class="amt-btn py-2.5 text-xs font-bold rounded-2xl border border-blue-500 bg-blue-500/10 text-blue-600">₹100</button>
+              <button type="button" onclick="setFieldAmount(200)" class="amt-btn py-2.5 text-xs font-bold rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-blue-400">₹200</button>
+              <button type="button" onclick="setFieldAmount(500)" class="amt-btn py-2.5 text-xs font-bold rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-blue-400">₹500</button>
+              <button type="button" onclick="setFieldAmount(1000)" class="amt-btn py-2.5 text-xs font-bold rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-blue-400">₹1,000</button>
+            </div>
+            <input type="number" id="fieldCustomAmount" value="100" class="pill-input w-full text-xs font-mono font-bold rounded-2xl px-4 py-3 text-slate-900 dark:text-white">
+          </div>
+
+          <!-- ACADEMIC MONTH CHIPS -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Pledged Academic Month(s)</label>
+            <div class="grid grid-cols-5 gap-2">
+              <label class="month-chip flex items-center justify-center p-2 rounded-xl border border-blue-500 bg-blue-50 dark:bg-blue-950/40 text-blue-600 text-xs font-bold cursor-pointer">
+                <input type="checkbox" name="fmonths" value="Jun" class="hidden"> Jun
+              </label>
+              <label class="month-chip flex items-center justify-center p-2 rounded-xl border border-blue-500 bg-blue-50 dark:bg-blue-950/40 text-blue-600 text-xs font-bold cursor-pointer">
+                <input type="checkbox" name="fmonths" value="Jul" class="hidden"> Jul
+              </label>
+              <label class="month-chip flex items-center justify-center p-2 rounded-xl border border-blue-500 bg-blue-50 dark:bg-blue-950/40 text-blue-600 text-xs font-bold cursor-pointer">
+                <input type="checkbox" name="fmonths" value="Aug" class="hidden"> Aug
+              </label>
+              <label class="month-chip flex items-center justify-center p-2 rounded-xl border border-blue-500 bg-blue-50 dark:bg-blue-950/40 text-blue-600 text-xs font-bold cursor-pointer">
+                <input type="checkbox" name="fmonths" value="Sep" checked class="hidden"> Sep
+              </label>
+              <label class="month-chip flex items-center justify-center p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-400 text-xs font-bold cursor-pointer">
+                <input type="checkbox" name="fmonths" value="Oct" class="hidden"> Oct
+              </label>
+            </div>
+          </div>
+
+          <div class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button type="button" onclick="sendPaymentLinkToDonor(document.getElementById('fieldDonorWhatsApp').value, document.getElementById('fieldDonorName').value, document.getElementById('fieldCustomAmount').value)" class="w-full py-3.5 bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-400 rounded-2xl font-bold text-xs hover:bg-blue-100 transition flex items-center justify-center gap-2">
+              <i class="fa-brands fa-whatsapp text-emerald-500 text-sm"></i> Send Online Payment Link
+            </button>
+            <button type="submit" class="w-full py-3.5 btn-gradient text-white rounded-2xl font-bold text-xs flex items-center justify-center gap-2">
+              <i class="fa-solid fa-receipt"></i> Collect Cash & Issue Receipt
+            </button>
+          </div>
+        </form>
+
+      </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- TAB 4: DONOR CRM DIRECTORY -->
+    <!-- ============================================================== -->
+    <section id="tab-donors" class="tab-content space-y-6 hidden">
+      <div class="glass-card rounded-3xl overflow-hidden shadow-sm">
+        <div class="p-6 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <h3 class="font-display font-extrabold text-base text-slate-900 dark:text-white">Registered Donors Directory</h3>
+            <p class="text-xs text-slate-400">Total registered donors: <strong>3,464</strong> contributors across all 17 classes.</p>
+          </div>
+          <button onclick="switchTab('donor-payment')" class="btn-gradient text-white text-xs font-bold px-4 py-2.5 rounded-2xl flex items-center gap-2">
+            <i class="fa-solid fa-link"></i> Generate Payment Link
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50/80 dark:bg-slate-800/40 text-slate-400 font-semibold uppercase text-[10px] border-b border-slate-100 dark:border-slate-800">
+              <tr>
+                <th class="py-3 px-6">Donor Name</th>
+                <th class="py-3 px-6">WhatsApp Contact</th>
+                <th class="py-3 px-6">Pledge Tier</th>
+                <th class="py-3 px-6">Cleared Months</th>
+                <th class="py-3 px-6">Total Donated</th>
+                <th class="py-3 px-6">Quick Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
+              <tr class="hover:bg-blue-50/30 transition">
+                <td class="py-3.5 px-6 font-bold text-slate-900 dark:text-white">FAROOK</td>
+                <td class="py-3.5 px-6 font-mono text-slate-500">+91 98471 23456</td>
+                <td class="py-3.5 px-6"><span class="bg-blue-500/10 text-blue-600 px-2.5 py-0.5 rounded-full font-bold">₹100 / mo</span></td>
+                <td class="py-3.5 px-6 font-mono text-emerald-600 font-bold">Jun, Jul, Aug, Sep (4/10)</td>
+                <td class="py-3.5 px-6 font-mono font-extrabold text-slate-900 dark:text-white">₹ 400.00</td>
+                <td class="py-3.5 px-6 flex items-center gap-2">
+                  <button onclick="sendPaymentLinkToDonor('9847123456', 'FAROOK', 100)" class="px-2.5 py-1 rounded-xl bg-blue-50 dark:bg-slate-800 text-blue-600 text-xs font-semibold hover:bg-blue-100" title="Send WhatsApp Payment Link">
+                    <i class="fa-brands fa-whatsapp text-emerald-500 mr-1"></i> Send Pay Link
+                  </button>
+                </td>
+              </tr>
+              <tr class="hover:bg-blue-50/30 transition">
+                <td class="py-3.5 px-6 font-bold text-slate-900 dark:text-white">Muhammed Shafi</td>
+                <td class="py-3.5 px-6 font-mono text-slate-500">+91 94470 12345</td>
+                <td class="py-3.5 px-6"><span class="bg-blue-500/10 text-blue-600 px-2.5 py-0.5 rounded-full font-bold">₹500 / mo</span></td>
+                <td class="py-3.5 px-6 font-mono text-emerald-600 font-bold">Jun, Jul (2/10)</td>
+                <td class="py-3.5 px-6 font-mono font-extrabold text-slate-900 dark:text-white">₹ 1,000.00</td>
+                <td class="py-3.5 px-6 flex items-center gap-2">
+                  <button onclick="sendPaymentLinkToDonor('9447012345', 'Muhammed Shafi', 500)" class="px-2.5 py-1 rounded-xl bg-blue-50 dark:bg-slate-800 text-blue-600 text-xs font-semibold hover:bg-blue-100">
+                    <i class="fa-brands fa-whatsapp text-emerald-500 mr-1"></i> Send Pay Link
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- TAB 5: WHATSAPP AUTOMATION & DISPATCH LOGS -->
+    <!-- ============================================================== -->
+    <section id="tab-whatsapp" class="tab-content space-y-6 hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- BILINGUAL TEMPLATE PREVIEW WITH DYNAMIC PAYMENT LINK -->
+        <div class="glass-card p-6 rounded-3xl space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-400 uppercase">Pre-Approved Meta Template</span>
+            <span class="text-[10px] bg-emerald-500/20 text-emerald-600 px-2.5 py-0.5 rounded-full font-mono font-bold">mahabah_due_payment_link_v1</span>
+          </div>
+
+          <!-- WHATSAPP MESSAGE BUBBLE -->
+          <div class="bg-slate-100 dark:bg-slate-900/80 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
+            <div class="bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 p-4 rounded-2xl space-y-2">
+              <div class="font-bold text-emerald-800 dark:text-emerald-300">💚 AL MAHABAH – മാസവരിസംഖ്യ ഓർമ്മപ്പെടുത്തൽ</div>
+              <div class="font-malayalam text-slate-700 dark:text-slate-200 leading-relaxed">
+                സ്നേഹാദരങ്ങളോടെ <strong>മുഹമ്മദ് ഷാഫി</strong>,<br>
+                അൽ മഹബ്ബ കാമ്പയിനിലേക്ക് താങ്കൾ വാഗ്ദാനം ചെയ്ത <strong>August 2026</strong> മാസത്തെ വരിസംഖ്യയായ <strong>₹500.00</strong> അടയ്ക്കാനുള്ള സമയമായിരിക്കുന്നു.<br><br>
+                താഴെ കാണുന്ന സുരക്ഷിത പേയ്മെന്റ് ലിങ്ക് വഴി താങ്കൾക്ക് Google Pay, PhonePe, Paytm അല്ലെങ്കിൽ കാർഡ് ഉപയോഗിച്ച് നേരിട്ട് തുക അടയ്ക്കാവുന്നതാണ്. പേയ്മെന്റ് പൂർത്തിയായാൽ ഒഫീഷ്യൽ രസീത് ഉടൻ ലഭ്യമാകും.<br><br>
+                <em>“ഹൃദയങ്ങളെ കോർത്തുപിടിച്ച്, പുഞ്ചിരി വിടർത്തി”</em>
+              </div>
+              <div class="pt-2 border-t border-emerald-200 dark:border-emerald-800/40 text-[10px] text-slate-500">
+                Dear Donor, click the direct payment link below to complete your monthly contribution of ₹500.00.
+              </div>
+            </div>
+
+            <button onclick="switchTab('donor-payment')" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition">
+              <i class="fa-solid fa-lock text-xs"></i> 💳 Pay ₹500 via Secure Payment Gateway
+            </button>
+          </div>
+        </div>
+
+        <!-- LIVE DISPATCH CONSOLE & LOG -->
+        <div class="glass-card p-6 rounded-3xl space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Live WhatsApp Cloud Dispatch</h3>
+              <p id="waLiveStatusSub" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">Checking official Meta WhatsApp connection...</p>
+            </div>
+            <span id="waLiveBadge" class="text-[10px] bg-emerald-500/15 text-emerald-600 px-2.5 py-1 rounded-full font-bold">Cloud API</span>
+          </div>
+
+          <!-- QUICK REAL DISPATCH BOX -->
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Recipient Number</label>
+                <input type="text" id="waQuickPhone" placeholder="e.g. 9074680630" class="pill-input w-full text-xs rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Message Mode</label>
+                <select id="waQuickMode" class="pill-input w-full text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none">
+                  <option value="template">Approved Template (hello_world)</option>
+                  <option value="text">Custom Text (24h Window)</option>
+                </select>
+              </div>
+            </div>
+            <div id="waQuickTextWrap">
+              <textarea id="waQuickText" rows="2" placeholder="Optional custom message (for 24h open sessions)..." class="pill-input w-full text-xs rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none"></textarea>
+            </div>
+            <button type="button" onclick="sendLiveWhatsAppMessage()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition">
+              <i class="fa-brands fa-whatsapp text-sm"></i> Send Live WhatsApp Message
+            </button>
+          </div>
+
+          <div>
+            <h4 class="font-display font-bold text-xs text-slate-500 uppercase mb-2.5">Recent Dispatches</h4>
+            <div id="whatsappLogList" class="space-y-2.5 text-xs">
+              <div class="p-3 rounded-2xl bg-white/80 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60 flex justify-between items-center">
+                <div>
+                  <span class="font-bold text-slate-900 dark:text-white">FAROOK</span>
+                  <span class="text-slate-400 font-mono text-[10px] ml-2">+91 98471 23456</span>
+                  <p class="text-[10px] text-emerald-600 font-semibold mt-0.5">Payment Link Dispatched • Due ₹100</p>
+                </div>
+                <span class="text-[10px] bg-blue-500/10 text-blue-600 px-2.5 py-1 rounded-full font-bold">✓✓ Read</span>
+              </div>
+
+              <div class="p-3 rounded-2xl bg-white/80 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60 flex justify-between items-center">
+                <div>
+                  <span class="font-bold text-slate-900 dark:text-white">Muhammed Shafi</span>
+                  <span class="text-slate-400 font-mono text-[10px] ml-2">+91 94470 12345</span>
+                  <p class="text-[10px] text-emerald-600 font-semibold mt-0.5">Official Receipt MHB-2026-4821 Sent</p>
+                </div>
+                <span class="text-[10px] bg-emerald-500/10 text-emerald-600 px-2.5 py-1 rounded-full font-bold">✓✓ Delivered</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- TAB 6: OFFICIAL RECEIPT POSTER (ORIGINAL AL MAHABAH TEMPLATE) -->
+    <!-- ============================================================== -->
+    <section id="tab-receipt-preview" class="tab-content space-y-6 hidden">
+      <div class="max-w-2xl mx-auto space-y-5">
+        
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-display font-extrabold text-xl text-slate-900 dark:text-white flex items-center gap-2">
+              <i class="fa-solid fa-receipt text-emerald-600"></i> Official AL MAHABAH Receipt Poster
+            </h3>
+            <p class="text-xs text-slate-400">Generated on original 1080x1350 template from previous system.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="downloadActiveReceiptPoster()" class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md transition flex items-center gap-2">
+              <i class="fa-solid fa-download"></i> Download Poster (JPG)
+            </button>
+            <button onclick="shareActiveReceiptWhatsApp()" class="px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition flex items-center gap-2">
+              <i class="fa-brands fa-whatsapp"></i> Share on WhatsApp
+            </button>
+          </div>
+        </div>
+
+        <!-- LIVE GENERATED RECEIPT POSTER DISPLAY -->
+        <div class="glass-card p-4 sm:p-6 rounded-[36px] shadow-2xl flex flex-col items-center border border-white/90 dark:border-slate-800">
+          <div class="relative rounded-2xl overflow-hidden shadow-2xl border-4 border-white/80 dark:border-slate-800 max-w-md w-full">
+            <canvas id="receiptCanvas" width="1080" height="1350" class="w-full h-auto rounded-xl block"></canvas>
+            <!-- Loading indicator over canvas -->
+            <div id="receiptLoadingSpinner" class="absolute inset-0 bg-white/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3">
+              <i class="fa-solid fa-circle-notch fa-spin text-3xl text-emerald-600"></i>
+              <span class="text-xs font-bold text-slate-700">Rendering Official Poster...</span>
+            </div>
+          </div>
+
+          <div class="mt-4 text-center">
+            <span class="text-[11px] font-mono font-bold bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full border border-emerald-200">
+              <i class="fa-solid fa-check-double mr-1"></i> Authentic 1080x1350 High-Res Poster
+            </span>
+            <p class="text-[10px] text-slate-400 mt-2">Rendered with original coordinates: Name, Address, Amount, Receiver ID, Plan button, and 10-Months grid.</p>
+            
+            <button onclick="toggleTuner()" class="mt-3 text-xs text-blue-600 dark:text-blue-400 font-bold hover:underline flex items-center justify-center gap-1.5 mx-auto">
+              <i class="fa-solid fa-sliders"></i> <span id="tunerBtnText">Open Live Coordinate Tuner</span>
+            </button>
+          </div>
+
+          <!-- COLLAPSIBLE LIVE COORDINATES TUNER -->
+          <div id="layoutTuner" class="w-full mt-4 p-5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hidden text-xs space-y-4 text-left">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+              <h4 class="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i class="fa-solid fa-crosshairs text-blue-500"></i> Studio Coordinate Fine-Tuner
+              </h4>
+              <button onclick="resetDefaultCoordinates()" class="text-[10px] text-rose-500 font-bold hover:underline">Reset Defaults</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- AMOUNT TUNER -->
+              <div class="p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+                <span class="font-bold text-emerald-600 block">Amount (Inside Blue Capsule)</span>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-400 text-[10px]">Position Y</span>
+                  <input type="range" min="770" max="870" value="821" oninput="updateCoord('amount', 'y', this.value)" class="w-28 accent-emerald-500">
+                  <span id="val_amount_y" class="font-mono font-bold text-[11px]">821</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-400 text-[10px]">Font Size</span>
+                  <input type="range" min="36" max="64" value="48" oninput="updateCoord('amount', 'size', this.value)" class="w-28 accent-emerald-500">
+                  <span id="val_amount_size" class="font-mono font-bold text-[11px]">48</span>
+                </div>
+              </div>
+
+              <!-- DONOR NAME TUNER -->
+              <div class="p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+                <span class="font-bold text-slate-800 dark:text-slate-200 block">Donor Name Position</span>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-400 text-[10px]">Position Y</span>
+                  <input type="range" min="580" max="660" value="622" oninput="updateCoord('donor_name', 'y', this.value)" class="w-28 accent-blue-500">
+                  <span id="val_donor_y" class="font-mono font-bold text-[11px]">622</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-400 text-[10px]">Font Size</span>
+                  <input type="range" min="28" max="55" value="40" oninput="updateCoord('donor_name', 'size', this.value)" class="w-28 accent-blue-500">
+                  <span id="val_donor_size" class="font-mono font-bold text-[11px]">40</span>
+                </div>
+              </div>
+
+              <!-- RECEIPT NO TUNER -->
+              <div class="p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+                <span class="font-bold text-blue-600 block">Receipt No Position</span>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-400 text-[10px]">Position X</span>
+                  <input type="range" min="250" max="420" value="325" oninput="updateCoord('receipt_no', 'x', this.value)" class="w-28 accent-blue-500">
+                  <span id="val_rcpt_x" class="font-mono font-bold text-[11px]">325</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-400 text-[10px]">Position Y</span>
+                  <input type="range" min="380" max="470" value="430" oninput="updateCoord('receipt_no', 'y', this.value)" class="w-28 accent-blue-500">
+                  <span id="val_rcpt_y" class="font-mono font-bold text-[11px]">430</span>
+                </div>
+              </div>
+
+              <!-- DATE TUNER -->
+              <div class="p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+                <span class="font-bold text-blue-600 block">Date Position</span>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-400 text-[10px]">Position X</span>
+                  <input type="range" min="150" max="320" value="225" oninput="updateCoord('date', 'x', this.value)" class="w-28 accent-blue-500">
+                  <span id="val_date_x" class="font-mono font-bold text-[11px]">225</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-400 text-[10px]">Position Y</span>
+                  <input type="range" min="440" max="530" value="484" oninput="updateCoord('date', 'y', this.value)" class="w-28 accent-blue-500">
+                  <span id="val_date_y" class="font-mono font-bold text-[11px]">484</span>
+                </div>
+              </div>
+
+              <!-- 10 MONTHS GRID TUNER -->
+              <div class="p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+                <span class="font-bold text-emerald-600 block">10-Months Grid</span>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-400 text-[10px]">Center X</span>
+                  <input type="range" min="150" max="380" value="250" oninput="updateGridCoord('x', this.value)" class="w-28 accent-emerald-500">
+                  <span id="val_grid_x" class="font-mono font-bold text-[11px]">250</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-400 text-[10px]">Center Y</span>
+                  <input type="range" min="950" max="1150" value="1058" oninput="updateGridCoord('y', this.value)" class="w-28 accent-emerald-500">
+                  <span id="val_grid_y" class="font-mono font-bold text-[11px]">1058</span>
+                </div>
+              </div>
+
+              <!-- PLAN BUTTON TUNER -->
+              <div class="p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+                <span class="font-bold text-emerald-600 block">Plan Button</span>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-400 text-[10px]">Center X</span>
+                  <input type="range" min="700" max="950" value="830" oninput="updatePlanCoord('x', this.value)" class="w-28 accent-emerald-500">
+                  <span id="val_plan_x" class="font-mono font-bold text-[11px]">830</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-400 text-[10px]">Center Y</span>
+                  <input type="range" min="950" max="1150" value="1058" oninput="updatePlanCoord('y', this.value)" class="w-28 accent-emerald-500">
+                  <span id="val_plan_y" class="font-mono font-bold text-[11px]">1058</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============================================================== -->
+  <!-- APP FOOTER BOTTOM NAVIGATION BAR (Modern Mobile App Dock) -->
+  <!-- ============================================================== -->
+  <footer class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-t border-slate-200/80 dark:border-slate-800 shadow-[0_-10px_35px_rgba(0,0,0,0.08)] py-2 px-2 sm:px-4">
+    <div class="max-w-2xl mx-auto flex items-center justify-around">
+      
+      <!-- 1. Dashboard -->
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn group flex flex-col items-center justify-center py-1 px-2 sm:px-3 rounded-2xl transition-all duration-200 text-blue-600 dark:text-blue-400 font-bold bg-blue-50 dark:bg-blue-950/60 shadow-sm">
+        <i class="fa-solid fa-chart-pie text-base sm:text-lg mb-0.5 transition-transform group-hover:scale-110"></i>
+        <span class="text-[10px] sm:text-xs tracking-tight">Dashboard</span>
+      </button>
+
+      <!-- 2. Donor Payment Link -->
+      <button onclick="switchTab('donor-payment')" id="nav-donor-payment" class="nav-btn group flex flex-col items-center justify-center py-1 px-2 sm:px-3 rounded-2xl transition-all duration-200 text-slate-500 dark:text-slate-400 font-semibold hover:text-blue-600 dark:hover:text-blue-400">
+        <div class="relative mb-0.5">
+          <i class="fa-solid fa-credit-card text-base sm:text-lg transition-transform group-hover:scale-110"></i>
+          <span class="absolute -top-1 -right-2 px-1 py-0.2 rounded-full bg-emerald-500 text-white font-black text-[7px] leading-tight shadow-sm">New</span>
+        </div>
+        <span class="text-[10px] sm:text-xs tracking-tight">Pay Link</span>
+      </button>
+
+      <!-- 3. Record Donation (Elevated Center Button) -->
+      <button onclick="switchTab('receiver-form')" id="nav-receiver-form" class="nav-btn group flex flex-col items-center justify-center py-0.5 px-2 sm:px-3 rounded-2xl transition-all duration-200 text-slate-500 dark:text-slate-400 font-semibold hover:text-emerald-600 dark:hover:text-emerald-400 -mt-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-teal-500 to-emerald-400 flex items-center justify-center text-white text-base shadow-lg shadow-emerald-500/30 transition-transform group-hover:scale-110 mb-0.5">
+          <i class="fa-solid fa-plus"></i>
+        </div>
+        <span class="text-[10px] sm:text-xs tracking-tight font-bold">Record</span>
+      </button>
+
+      <!-- 4. Donor Directory -->
+      <button onclick="switchTab('donors')" id="nav-donors" class="nav-btn group flex flex-col items-center justify-center py-1 px-2 sm:px-3 rounded-2xl transition-all duration-200 text-slate-500 dark:text-slate-400 font-semibold hover:text-blue-600 dark:hover:text-blue-400">
+        <i class="fa-solid fa-users text-base sm:text-lg mb-0.5 transition-transform group-hover:scale-110"></i>
+        <span class="text-[10px] sm:text-xs tracking-tight">Donors</span>
+      </button>
+
+      <!-- 5. WhatsApp Center -->
+      <button onclick="switchTab('whatsapp')" id="nav-whatsapp" class="nav-btn group flex flex-col items-center justify-center py-1 px-2 sm:px-3 rounded-2xl transition-all duration-200 text-slate-500 dark:text-slate-400 font-semibold hover:text-emerald-600 dark:hover:text-emerald-400">
+        <i class="fa-brands fa-whatsapp text-base sm:text-lg mb-0.5 transition-transform group-hover:scale-110"></i>
+        <span class="text-[10px] sm:text-xs tracking-tight">WhatsApp</span>
+      </button>
+
+      <!-- 6. Receipts -->
+      <button onclick="switchTab('receipt-preview')" id="nav-receipt-preview" class="nav-btn group flex flex-col items-center justify-center py-1 px-2 sm:px-3 rounded-2xl transition-all duration-200 text-slate-500 dark:text-slate-400 font-semibold hover:text-amber-600 dark:hover:text-amber-400">
+        <i class="fa-solid fa-receipt text-base sm:text-lg mb-0.5 transition-transform group-hover:scale-110"></i>
+        <span class="text-[10px] sm:text-xs tracking-tight">Receipts</span>
+      </button>
+
+    </div>
+  </footer>
+
+  <!-- ============================================================== -->
+  <!-- PAYMENT SUCCESS MODAL WITH REAL RECEIPT POSTER PREVIEW -->
+  <!-- ============================================================== -->
+  <div id="paymentSuccessModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-md flex items-center justify-center p-4 z-50 hidden overflow-y-auto">
+    <div class="glass-card w-full max-w-lg rounded-[36px] p-6 sm:p-8 text-center shadow-2xl border border-white space-y-5 animate-in fade-in zoom-in duration-300 my-auto">
+      
+      <!-- SUCCESS HEADER -->
+      <div class="flex items-center justify-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl shadow-lg shadow-emerald-500/20">
+          <i class="fa-solid fa-check"></i>
+        </div>
+        <div class="text-left">
+          <span class="text-[10px] font-bold uppercase bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full">Payment Received</span>
+          <h3 class="text-xl font-display font-extrabold text-slate-900 dark:text-white" id="modalSuccessHeading">₹500.00 Received!</h3>
+        </div>
+      </div>
+
+      <!-- EMBEDDED RECEIPT POSTER PREVIEW -->
+      <div class="bg-slate-100 dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
+        <p class="text-[11px] font-bold text-slate-500 mb-2">Original Receipt Poster Generated Automatically:</p>
+        <div class="max-w-[260px] mx-auto rounded-xl overflow-hidden shadow-lg border-2 border-emerald-500/40">
+          <img id="modalReceiptImg" src="/uploads/receipt_template.jpg" alt="AL MAHABAH Receipt Poster" class="w-full h-auto block">
+        </div>
+      </div>
+
+      <!-- WHATSAPP MESSAGE CONTENT BOX -->
+      <div class="p-4 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-left text-xs space-y-2">
+        <div class="flex items-center justify-between font-bold text-emerald-800 dark:text-emerald-300">
+          <span class="flex items-center gap-2">
+            <i class="fa-brands fa-whatsapp text-emerald-500 text-base"></i>
+            <span>WhatsApp Message Dispatched!</span>
+          </span>
+          <span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full">Delivered</span>
+        </div>
+        
+        <div class="text-[11px] text-slate-700 dark:text-slate-200 font-malayalam leading-relaxed p-2.5 bg-white/80 dark:bg-slate-800/80 rounded-xl border border-emerald-100 dark:border-slate-700">
+          ജസാക്കല്ലാഹു ഖൈർ..<br>
+          അൽ-മഹബ്ബ കുടുംബത്തിന്റെ ഭാഗമായതിന് ഹൃദയം നിറഞ്ഞ നന്ദി.<br><br>
+          അനേകായിരം വിദ്യാർത്ഥി സ്വപ്നങ്ങൾക്ക് വേണ്ടി നിങ്ങൾ നൽകിയ ഈ നിലയ്ക്കാത്ത നന്മയ്ക്ക് പതിൻമടങ്ങ് പ്രതിഫലങ്ങൾ പടച്ചോൻ പകരം നൽകട്ടെ.. ആമീൻ<br><br>
+          <strong>സംഭാവന റസീപ്റ്റ് പോസ്റ്റർ (<span id="modalSuccessReceiptNo">MHB-2026-4821</span>) ഇതോടൊപ്പം അയച്ചിരിക്കുന്നു.</strong>
+        </div>
+      </div>
+
+      <!-- MODAL ACTIONS -->
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <button onclick="downloadActiveReceiptPoster()" class="py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl font-bold flex items-center justify-center gap-2 shadow-sm transition">
+          <i class="fa-solid fa-download"></i> Download Poster
+        </button>
+        <button onclick="closeSuccessModal()" class="py-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 rounded-2xl font-bold transition">
+          Done & Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- APP & SOFTWARE DOWNLOAD / INSTALLATION MODAL -->
+  <!-- ============================================================== -->
+  <div id="mobileAppModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4 z-50 hidden">
+    <div class="glass-card w-full max-w-md rounded-[36px] p-6 sm:p-7 shadow-2xl border border-white space-y-5 animate-in fade-in zoom-in duration-200">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-emerald-500 text-white flex items-center justify-center text-lg shadow-md shadow-blue-500/20">
+            <i class="fa-solid fa-laptop-mobile"></i>
+          </div>
+          <div>
+            <h3 class="font-display font-extrabold text-base text-slate-900 dark:text-white">Install AL MAHABAH Suite</h3>
+            <p class="text-[10px] text-slate-400">Desktop Software & Mobile App Edition</p>
+          </div>
+        </div>
+        <button onclick="closeMobileAppModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-700 flex items-center justify-center text-xs"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- AUTO UPDATE HIGHLIGHT -->
+      <div class="p-3.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-start gap-3">
+        <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 text-sm mt-0.5"><i class="fa-solid fa-arrows-rotate animate-spin" style="animation-duration: 8s;"></i></span>
+        <div class="text-xs">
+          <h4 class="font-bold text-emerald-900 dark:text-emerald-200">തനിയെ അപ്‌ഡേറ്റ് ആകുന്ന സിസ്റ്റം (Auto-Sync)</h4>
+          <p class="text-[11px] text-emerald-700 dark:text-emerald-300/80 mt-0.5 leading-relaxed">നിങ്ങൾ ലാപ്ടോപ്പിലോ മൊബൈലിലോ ഉപയോഗിക്കുമ്പോഴും, സെർവറിലെ മാറ്റങ്ങൾ <strong>ഓട്ടോമാറ്റിക് ആയി തത്സമയം സിങ്ക് ആകും</strong>.</p>
+        </div>
+      </div>
+
+      <!-- 3 WAYS TO INSTALL -->
+      <div class="space-y-3">
+        
+        <!-- 1. WINDOWS LAPTOP DESKTOP SOFTWARE INSTALLER -->
+        <a href="/AL_MAHABAH_Desktop_Setup.bat" download="AL_MAHABAH_Desktop_Setup.bat" class="p-4 rounded-2xl bg-white/90 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between group hover:border-indigo-500 transition shadow-sm block">
+          <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 flex items-center justify-center text-lg group-hover:scale-110 transition"><i class="fa-brands fa-windows"></i></span>
+            <div>
+              <span class="font-bold text-xs text-slate-900 dark:text-white block">Laptop / PC Desktop Software</span>
+              <span class="text-[10px] text-slate-400">ഡെസ്‌ക്‌ടോപ്പിൽ സോഫ്റ്റ്‌വെയർ ഐക്കൺ ആഡ് ചെയ്യാം (.bat setup)</span>
+            </div>
+          </div>
+          <span class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold text-[11px] flex items-center gap-1.5 group-hover:bg-indigo-700 transition">
+            <i class="fa-solid fa-download"></i> Setup
+          </span>
+        </a>
+
+        <!-- 2. STANDALONE ANDROID APK DOWNLOAD -->
+        <a href="/AL_MAHABAH.apk" download="AL_MAHABAH.apk" class="p-4 rounded-2xl bg-white/90 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between group hover:border-blue-500 transition shadow-sm block">
+          <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 flex items-center justify-center text-lg group-hover:scale-110 transition"><i class="fa-brands fa-android"></i></span>
+            <div>
+              <span class="font-bold text-xs text-slate-900 dark:text-white block">Mobile Phone App (Android APK)</span>
+              <span class="text-[10px] text-slate-400">ഫോണിൽ നേരിട്ട് ഇൻസ്റ്റാൾ ചെയ്യാം (Offline APK)</span>
+            </div>
+          </div>
+          <span class="px-3 py-1.5 rounded-xl bg-blue-600 text-white font-bold text-[11px] flex items-center gap-1.5 group-hover:bg-blue-700 transition">
+            <i class="fa-solid fa-download"></i> APK
+          </span>
+        </a>
+
+        <!-- 3. PWA 1-TAP INSTALL (WEBAPK) -->
+        <button onclick="triggerPwaInstall()" id="pwaInstallBtn" class="w-full p-4 rounded-2xl bg-white/90 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between group hover:border-emerald-500 transition shadow-sm text-left">
+          <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 flex items-center justify-center text-lg group-hover:scale-110 transition"><i class="fa-solid fa-cloud-arrow-down"></i></span>
+            <div>
+              <span class="font-bold text-xs text-slate-900 dark:text-white block">1-Tap Install (PWA WebApp)</span>
+              <span class="text-[10px] text-slate-400">ക്രോമിൽ നിന്ന് ഹോം സ്ക്രീനിലേക്ക് നേരിട്ട് ആപ്പായി ആഡ് ചെയ്യാം</span>
+            </div>
+          </div>
+          <span class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-[11px] flex items-center gap-1.5 group-hover:bg-emerald-700 transition">
+            <i class="fa-solid fa-plus"></i> Add
+          </span>
+        </button>
+      </div>
+
+      <!-- LOCAL WI-FI TESTING LINK -->
+      <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-700/60 text-center">
+        <span class="text-[10px] text-slate-400 block mb-1">നിങ്ങളുടെ ഫോണിലെ ബ്രൗസറിൽ തുറക്കാനുള്ള വൈഫൈ ലിങ്ക്:</span>
+        <code class="px-3 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-blue-600 dark:text-blue-400 font-mono text-xs font-bold select-all">http://10.15.105.121:3005</code>
+      </div>
+
+      <button onclick="closeMobileAppModal()" class="w-full py-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-2xl font-bold text-xs hover:bg-slate-200 transition">
+        Close
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- SETTINGS & INTEGRATIONS MODAL -->
+  <!-- ============================================================== -->
+  <div id="settingsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4 z-50 hidden overflow-y-auto">
+    <div class="glass-card w-full max-w-lg rounded-[36px] p-6 sm:p-7 shadow-2xl border border-white space-y-5 my-auto animate-in fade-in zoom-in duration-200">
+      
+      <!-- MODAL HEADER -->
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center text-lg shadow-md shadow-blue-500/20">
+            <i class="fa-solid fa-sliders"></i>
+          </div>
+          <div>
+            <h3 class="font-display font-extrabold text-base text-slate-900 dark:text-white">System Settings & Integrations</h3>
+            <p class="text-[10px] text-slate-400">Configure Theme, WhatsApp Cloud API & Payment Gateway</p>
+          </div>
+        </div>
+        <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-700 flex items-center justify-center text-xs"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- SETTINGS TABS -->
+      <div class="flex items-center gap-2 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-2xl text-xs font-bold">
+        <button onclick="switchSettingsTab('general')" id="setTabBtn-general" class="flex-1 py-2 rounded-xl transition text-blue-600 bg-white dark:bg-slate-700 shadow-sm flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-palette text-xs"></i> General
+        </button>
+        <button onclick="switchSettingsTab('whatsapp')" id="setTabBtn-whatsapp" class="flex-1 py-2 rounded-xl transition text-slate-500 dark:text-slate-400 hover:text-slate-800 flex items-center justify-center gap-1.5">
+          <i class="fa-brands fa-whatsapp text-emerald-500 text-xs"></i> WhatsApp API
+        </button>
+        <button onclick="switchSettingsTab('payment')" id="setTabBtn-payment" class="flex-1 py-2 rounded-xl transition text-slate-500 dark:text-slate-400 hover:text-slate-800 flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-credit-card text-blue-500 text-xs"></i> Payment Gateway
+        </button>
+      </div>
+
+      <!-- TAB 1: GENERAL (THEME) -->
+      <div id="setTabContent-general" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Display Theme</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="setTheme('light')" id="themeBtnLight" class="p-3 rounded-2xl border-2 border-blue-500 bg-blue-50 text-blue-700 font-bold text-xs flex items-center justify-center gap-2">
+              <i class="fa-solid fa-sun text-amber-500"></i> Light Mode
+            </button>
+            <button onclick="setTheme('dark')" id="themeBtnDark" class="p-3 rounded-2xl border border-slate-200 dark:border-slate-700 font-bold text-xs flex items-center justify-center gap-2 text-slate-600 dark:text-slate-300 hover:border-blue-400">
+              <i class="fa-solid fa-moon text-blue-500"></i> Dark Mode
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-400 mt-1.5">Light mode is the institutional standard theme.</p>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/40 text-xs text-blue-800 dark:text-blue-200">
+          <span class="font-bold block mb-0.5"><i class="fa-solid fa-circle-info mr-1"></i> Desktop & Mobile App</span>
+          <p class="text-[11px] text-blue-600/90 dark:text-blue-300/80 leading-relaxed">നിങ്ങളുടെ മാറ്റങ്ങൾ കമ്പ്യൂട്ടറിലെ സോഫ്റ്റ്‌വെയറിലും മൊബൈൽ ആപ്പിലും തത്സമയം സിങ്ക് ആകും.</p>
+        </div>
+      </div>
+
+      <!-- TAB 2: WHATSAPP CLOUD API CONFIGURATION -->
+      <div id="setTabContent-whatsapp" class="space-y-3.5 hidden">
+        <div class="p-3 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/40 text-xs text-emerald-800 dark:text-emerald-200 flex items-start gap-2.5">
+          <i class="fa-brands fa-whatsapp text-emerald-600 text-lg shrink-0 mt-0.5"></i>
+          <div>
+            <span class="font-bold block text-emerald-900 dark:text-emerald-100">Meta WhatsApp Cloud API</span>
+            <p class="text-[10px] text-emerald-700 dark:text-emerald-300/80 leading-relaxed">റസീപ്റ്റുകൾ, പേമെന്റ് കൺഫർമേഷൻ പോസ്റ്ററുകൾ, പ്രതിമാസ ഓർമ്മപ്പെടുത്തലുകൾ എന്നിവ ഓട്ടോമാറ്റിക് ആയി അയക്കാൻ നിങ്ങളുടെ Meta ക്രെഡൻഷ്യലുകൾ ഇവിടെ നൽകാം.</p>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">WhatsApp Business Account ID (WABA ID)</label>
+          <input type="text" id="cfg_wabaId" placeholder="e.g. 10492819201928" class="pill-input w-full text-xs rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Phone Number ID</label>
+          <input type="text" id="cfg_phoneId" placeholder="e.g. 10928374659102" class="pill-input w-full text-xs rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Permanent Access Token</label>
+          <input type="password" id="cfg_accessToken" placeholder="EAAB..." class="pill-input w-full text-xs rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none font-mono">
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <input type="checkbox" id="cfg_waEnabled" class="rounded text-emerald-600 focus:ring-0">
+          <label for="cfg_waEnabled" class="text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">Enable Live WhatsApp Dispatch</label>
+        </div>
+
+        <div class="pt-2 flex items-center gap-2">
+          <input type="text" id="cfg_testPhone" placeholder="Enter test phone number (+91...)" class="pill-input flex-1 text-xs rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none">
+          <button type="button" onclick="testWhatsAppApi()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-paper-plane text-xs"></i> Test
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 3: PAYMENT GATEWAY CONFIGURATION -->
+      <div id="setTabContent-payment" class="space-y-3.5 hidden">
+        <div class="p-3 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/40 text-xs text-blue-800 dark:text-blue-200 flex items-start gap-2.5">
+          <i class="fa-solid fa-shield-halved text-blue-600 text-lg shrink-0 mt-0.5"></i>
+          <div>
+            <span class="font-bold block text-blue-900 dark:text-blue-100">Payment Gateway Integration</span>
+            <p class="text-[10px] text-blue-700 dark:text-blue-300/80 leading-relaxed">ദാതാക്കൾക്ക് UPI, GPay, PhonePe, Cards വഴി നേരിട്ട് സംഭാവന നൽകാനുള്ള ഗേറ്റ്‌വേ ക്രെഡൻഷ്യലുകൾ ഇവിടെ നൽകുക.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Provider</label>
+            <select id="cfg_payProvider" class="pill-input w-full text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none">
+              <option value="razorpay">Razorpay (Recommended)</option>
+              <option value="cashfree">Cashfree Payments</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Environment Mode</label>
+            <select id="cfg_payMode" class="pill-input w-full text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none">
+              <option value="test">Test / Sandbox Mode</option>
+              <option value="live">Production / Live Mode</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Key ID / App ID</label>
+          <input type="text" id="cfg_keyId" placeholder="rzp_test_... or rzp_live_..." class="pill-input w-full text-xs rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none font-mono">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Key Secret / Secret Key</label>
+          <input type="password" id="cfg_keySecret" placeholder="••••••••••••••••" class="pill-input w-full text-xs rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none font-mono">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Webhook Secret</label>
+          <input type="password" id="cfg_webhookSecret" placeholder="Webhook verification secret" class="pill-input w-full text-xs rounded-xl px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none font-mono">
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <input type="checkbox" id="cfg_payEnabled" class="rounded text-blue-600 focus:ring-0">
+          <label for="cfg_payEnabled" class="text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">Enable Online UPI Payments</label>
+        </div>
+      </div>
+
+      <!-- MODAL FOOTER BUTTONS -->
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button onclick="saveIntegrationsSettings()" class="w-full py-3 btn-gradient text-white rounded-2xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-md">
+          <i class="fa-solid fa-floppy-disk"></i> Save Changes
+        </button>
+        <button onclick="closeSettingsModal()" class="w-full py-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-2xl font-bold text-xs hover:bg-slate-200 transition">
+          Close
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-24 right-4 sm:right-6 bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-bold transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+    <i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
+    <span id="toastMsg">Operation successful!</span>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    // Tab Switching (Mobile App Bottom Bar)
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById('tab-' + tabId);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-blue-600', 'dark:text-blue-400', 'font-bold', 'bg-blue-50', 'dark:bg-blue-950/60', 'shadow-sm');
+        btn.classList.add('text-slate-500', 'dark:text-slate-400', 'font-semibold');
+      });
+
+      const activeNav = document.getElementById('nav-' + tabId);
+      if (activeNav) {
+        activeNav.classList.remove('text-slate-500', 'dark:text-slate-400', 'font-semibold');
+        activeNav.classList.add('text-blue-600', 'dark:text-blue-400', 'font-bold', 'bg-blue-50', 'dark:bg-blue-950/60', 'shadow-sm');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Role Switching
+    function switchRole(role) {
+      if (role === 'super_admin') switchTab('dashboard');
+      if (role === 'receiver') switchTab('receiver-form');
+      if (role === 'class_leader') switchTab('dashboard');
+      showToast('Switched view to ' + role.replace('_', ' ').toUpperCase());
+    }
+
+    // Notification Dropdown
+    function toggleNotificationDropdown() {
+      const dd = document.getElementById('notifDropdown');
+      dd.classList.toggle('hidden');
+    }
+
+    function clearAllNotifications() {
+      document.getElementById('notifBadge').classList.add('hidden');
+      document.getElementById('notifList').innerHTML = '<div class="text-center py-6 text-xs text-slate-400">All notifications cleared!</div>';
+      showToast('Notifications marked as read.');
+    }
+
+    // Mobile App Modal & PWA Installation
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById('pwaInstallBtn');
+      if (btn) btn.classList.remove('opacity-60');
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').then((reg) => {
+          console.log('AL MAHABAH PWA Service Worker Registered', reg.scope);
+        }).catch(err => console.error('SW registration failed', err));
+      });
+    }
+
+    function openMobileAppModal() {
+      document.getElementById('mobileAppModal').classList.remove('hidden');
+    }
+
+    function closeMobileAppModal() {
+      document.getElementById('mobileAppModal').classList.add('hidden');
+    }
+
+    async function triggerPwaInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          showToast('AL MAHABAH App installed on your home screen!');
+        }
+        deferredPrompt = null;
+      } else {
+        showToast('Tip: In Chrome on mobile, tap ⋮ (menu) and select "Add to Home screen" or download the APK below.');
+      }
+    }
+
+    // Settings Modal
+    function openSettingsModal() {
+      loadIntegrationsSettings();
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function switchSettingsTab(tab) {
+      ['general', 'whatsapp', 'payment'].forEach(t => {
+        const content = document.getElementById('setTabContent-' + t);
+        const btn = document.getElementById('setTabBtn-' + t);
+        if (t === tab) {
+          content.classList.remove('hidden');
+          btn.classList.add('text-blue-600', 'bg-white', 'dark:bg-slate-700', 'shadow-sm');
+          btn.classList.remove('text-slate-500', 'dark:text-slate-400');
+        } else {
+          content.classList.add('hidden');
+          btn.classList.remove('text-blue-600', 'bg-white', 'dark:bg-slate-700', 'shadow-sm');
+          btn.classList.add('text-slate-500', 'dark:text-slate-400');
+        }
+      });
+    }
+
+    async function loadIntegrationsSettings() {
+      try {
+        const res = await fetch('/api/v1/integrations');
+        if (res.ok) {
+          const cfg = await res.json();
+          if (cfg.whatsapp) {
+            document.getElementById('cfg_wabaId').value = cfg.whatsapp.wabaId || '';
+            document.getElementById('cfg_phoneId').value = cfg.whatsapp.phoneId || '';
+            document.getElementById('cfg_accessToken').value = cfg.whatsapp.accessToken || '';
+            document.getElementById('cfg_waEnabled').checked = !!cfg.whatsapp.enabled;
+          }
+          if (cfg.payment) {
+            document.getElementById('cfg_payProvider').value = cfg.payment.provider || 'razorpay';
+            document.getElementById('cfg_payMode').value = cfg.payment.mode || 'test';
+            document.getElementById('cfg_keyId').value = cfg.payment.keyId || '';
+            document.getElementById('cfg_keySecret').value = cfg.payment.keySecret || '';
+            document.getElementById('cfg_webhookSecret').value = cfg.payment.webhookSecret || '';
+            document.getElementById('cfg_payEnabled').checked = !!cfg.payment.enabled;
+          }
+        }
+      } catch (e) {
+        console.error('Failed to load integrations', e);
+      }
+    }
+
+    async function saveIntegrationsSettings() {
+      const payload = {
+        whatsapp: {
+          wabaId: document.getElementById('cfg_wabaId').value.trim(),
+          phoneId: document.getElementById('cfg_phoneId').value.trim(),
+          accessToken: document.getElementById('cfg_accessToken').value.trim(),
+          enabled: document.getElementById('cfg_waEnabled').checked
+        },
+        payment: {
+          provider: document.getElementById('cfg_payProvider').value,
+          mode: document.getElementById('cfg_payMode').value,
+          keyId: document.getElementById('cfg_keyId').value.trim(),
+          keySecret: document.getElementById('cfg_keySecret').value.trim(),
+          webhookSecret: document.getElementById('cfg_webhookSecret').value.trim(),
+          enabled: document.getElementById('cfg_payEnabled').checked
+        }
+      };
+
+      try {
+        const res = await fetch('/api/v1/integrations', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          showToast('✅ WhatsApp & Payment Gateway settings saved!');
+          closeSettingsModal();
+        } else {
+          showToast('Failed to save settings');
+        }
+      } catch (e) {
+        showToast('Error saving settings: ' + e.message);
+      }
+    }
+
+    async function testWhatsAppApi() {
+      const phoneId = document.getElementById('cfg_phoneId').value.trim();
+      const accessToken = document.getElementById('cfg_accessToken').value.trim();
+      const testPhone = document.getElementById('cfg_testPhone').value.trim();
+
+      if (!phoneId || !accessToken) {
+        showToast('Please enter Phone ID and Access Token first.');
+        return;
+      }
+
+      showToast('Testing WhatsApp Cloud API connection...');
+      try {
+        const res = await fetch('/api/v1/test_whatsapp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phoneId, accessToken, testPhone })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('🎉 ' + data.message);
+        } else {
+          showToast('⚠️ Error: ' + (data.error || 'Verification failed'));
+        }
+      } catch (e) {
+        showToast('Error testing WhatsApp: ' + e.message);
+      }
+    }
+
+    async function refreshWhatsAppStatusBadge() {
+      try {
+        const res = await fetch('/api/v1/integrations');
+        if (!res.ok) return;
+        const cfg = await res.json();
+        const sub = document.getElementById('waLiveStatusSub');
+        const badge = document.getElementById('waLiveBadge');
+        if (sub && cfg.whatsapp && cfg.whatsapp.enabled && cfg.whatsapp.phoneId) {
+          const num = cfg.whatsapp.displayPhoneNumber || ('ID: ' + cfg.whatsapp.phoneId);
+          const name = cfg.whatsapp.verifiedName || 'Official';
+          sub.innerText = `Connected: ${num} (${name})`;
+          if (badge) badge.innerText = 'LIVE • Meta Cloud';
+        }
+      } catch (e) {}
+    }
+
+    async function sendLiveWhatsAppMessage() {
+      const to = document.getElementById('waQuickPhone')?.value.trim();
+      const mode = document.getElementById('waQuickMode')?.value || 'template';
+      const message = document.getElementById('waQuickText')?.value.trim();
+
+      if (!to) {
+        showToast('Please enter a recipient phone number.');
+        return;
+      }
+
+      showToast('Sending WhatsApp message via Meta Cloud API...');
+      try {
+        const res = await fetch('/api/v1/send_whatsapp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ to, mode, message })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          showToast(`✅ Message accepted for +${data.to}!`);
+          const logList = document.getElementById('whatsappLogList');
+          if (logList) {
+            const row = document.createElement('div');
+            row.className = 'p-3 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex justify-between items-center';
+            row.innerHTML = `<div>
+                <span class="font-bold text-slate-900 dark:text-white">+${data.to}</span>
+                <span class="text-slate-400 font-mono text-[10px] ml-2">from ${data.from}</span>
+                <p class="text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold mt-0.5">${mode === 'text' ? 'Custom Text' : 'Template (hello_world)'} • ${data.messageId.slice(0, 18)}...</p>
+              </div>
+              <span class="text-[10px] bg-emerald-600 text-white px-2.5 py-1 rounded-full font-bold">✓ Sent</span>`;
+            logList.prepend(row);
+          }
+        } else {
+          showToast('⚠️ ' + (data.error || 'Failed to send message'));
+        }
+      } catch (e) {
+        showToast('Network error: ' + e.message);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      refreshWhatsAppStatusBadge();
+    });
+
+    // Light / Dark Theme toggle inside settings
+    function setTheme(mode) {
+      const html = document.documentElement;
+      const lightBtn = document.getElementById('themeBtnLight');
+      const darkBtn = document.getElementById('themeBtnDark');
+
+      if (mode === 'dark') {
+        html.classList.add('dark');
+        darkBtn.classList.add('border-2', 'border-blue-500', 'bg-blue-50', 'text-blue-700');
+        lightBtn.classList.remove('border-2', 'border-blue-500', 'bg-blue-50', 'text-blue-700');
+      } else {
+        html.classList.remove('dark');
+        lightBtn.classList.add('border-2', 'border-blue-500', 'bg-blue-50', 'text-blue-700');
+        darkBtn.classList.remove('border-2', 'border-blue-500', 'bg-blue-50', 'text-blue-700');
+      }
+      showToast('Switched to ' + mode + ' mode');
+    }
+
+    // Donor Payment Link Flow
+    function sendPaymentLinkToDonor(phone, name, amt) {
+      showToast('Dispatched WhatsApp Payment Link to ' + name + ' (' + phone + ')');
+      
+      // Update checkout page with this donor's details
+      document.getElementById('checkoutDonorDisplay').innerText = name;
+      document.getElementById('checkoutAmountDisplay').innerText = '₹ ' + parseFloat(amt).toFixed(2);
+      document.getElementById('checkoutPhone').value = '+91 ' + phone;
+      
+      // Add to WhatsApp log
+      const logList = document.getElementById('whatsappLogList');
+      if (logList) {
+        const item = document.createElement('div');
+        item.className = 'p-3 rounded-2xl bg-blue-50/70 dark:bg-slate-800/60 border border-blue-100 dark:border-slate-700/60 flex justify-between items-center';
+        item.innerHTML = `
+          <div>
+            <span class="font-bold text-slate-900 dark:text-white">${name}</span>
+            <span class="text-slate-400 font-mono text-[10px] ml-2">+91 ${phone}</span>
+            <p class="text-[10px] text-blue-600 font-semibold mt-0.5">Payment Link Dispatched • Pledged ₹${amt}</p>
+          </div>
+          <span class="text-[10px] bg-blue-500/10 text-blue-600 px-2.5 py-1 rounded-full font-bold">Dispatched</span>
+        `;
+        logList.prepend(item);
+      }
+    }
+
+    // Active Receipt Data Store
+    let activeReceipt = {
+      receipt_no: 'MHB-2026-4821',
+      donation_date: '22-11-2026',
+      donor_name: 'Muhammed Shafi',
+      donor_address: 'Green Villa, Calicut',
+      amount: 500,
+      receiver_name: 'Jazool Sayyid Hashim Bahassan',
+      receiver_class: 'THQ',
+      receiver_reg: '1600',
+      month_plan: '500/month',
+      donation_month: 'August'
+    };
+
+    let receiptTemplateImg = null;
+
+    // Load Template Image
+    function getReceiptTemplateImage() {
+      return new Promise((resolve, reject) => {
+        if (receiptTemplateImg && receiptTemplateImg.complete && receiptTemplateImg.naturalWidth > 0) {
+          return resolve(receiptTemplateImg);
+        }
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          receiptTemplateImg = img;
+          resolve(img);
+        };
+        img.onerror = () => {
+          // Fallback path
+          const fallback = new Image();
+          fallback.crossOrigin = "anonymous";
+          fallback.onload = () => {
+            receiptTemplateImg = fallback;
+            resolve(fallback);
+          };
+          fallback.onerror = reject;
+          fallback.src = '/receipt_template.jpg';
+        };
+        img.src = '/uploads/receipt_template.jpg';
+      });
+    }
+
+    // Authentic Poster Layout Coordinates (Fine-Tuned for receipt_template.jpg)
+    const DEFAULT_POSTER_LAYOUT = {
+      receipt_no: { x: 325, y: 430, size: 28, weight: '700', color: '#0f3b7d', align: 'left' },
+      date: { x: 225, y: 484, size: 26, weight: '600', color: '#0f3b7d', align: 'left' },
+      donor_name: { x: 540, y: 622, size: 40, weight: '700', color: '#0f172a', align: 'center' },
+      address: { x: 540, y: 672, size: 24, weight: '500', color: '#475569', align: 'center' },
+      amount: { x: 542, y: 821, size: 48, weight: '800', color: '#ffffff', align: 'center' },
+      receiver_name: { x: 540, y: 960, size: 20, weight: '600', color: '#0f4c81', align: 'center' },
+      months_x: 250,
+      months_y: 1058,
+      plan_x: 830,
+      plan_y: 1058
+    };
+
+    let posterLayout = JSON.parse(JSON.stringify(DEFAULT_POSTER_LAYOUT));
+
+    // Interactive Tuner Handlers
+    function toggleTuner() {
+      const panel = document.getElementById('posterTunerPanel');
+      if (panel) panel.classList.toggle('hidden');
+    }
+
+    function updateCoord(field, prop, val) {
+      if (posterLayout[field]) {
+        posterLayout[field][prop] = isNaN(val) ? val : Number(val);
+        const dispId = `val_${field === 'receipt_no' ? 'rcpt' : field === 'donor_name' ? 'donor' : field}_${prop}`;
+        const disp = document.getElementById(dispId);
+        if (disp) disp.innerText = val;
+        renderReceiptPoster(activeReceipt);
+      }
+    }
+
+    function updateGridCoord(prop, val) {
+      if (prop === 'x') posterLayout.months_x = Number(val);
+      if (prop === 'y') posterLayout.months_y = Number(val);
+      const disp = document.getElementById(`val_grid_${prop}`);
+      if (disp) disp.innerText = val;
+      renderReceiptPoster(activeReceipt);
+    }
+
+    function updatePlanCoord(prop, val) {
+      if (prop === 'x') posterLayout.plan_x = Number(val);
+      if (prop === 'y') posterLayout.plan_y = Number(val);
+      const disp = document.getElementById(`val_plan_${prop}`);
+      if (disp) disp.innerText = val;
+      renderReceiptPoster(activeReceipt);
+    }
+
+    function resetDefaultCoordinates() {
+      posterLayout = JSON.parse(JSON.stringify(DEFAULT_POSTER_LAYOUT));
+      document.getElementById('val_amount_y').innerText = '821';
+      document.getElementById('val_amount_size').innerText = '48';
+      document.getElementById('val_donor_y').innerText = '622';
+      document.getElementById('val_donor_size').innerText = '40';
+      document.getElementById('val_rcpt_x').innerText = '325';
+      document.getElementById('val_rcpt_y').innerText = '430';
+      document.getElementById('val_date_x').innerText = '225';
+      document.getElementById('val_date_y').innerText = '484';
+      document.getElementById('val_grid_x').innerText = '250';
+      document.getElementById('val_grid_y').innerText = '1058';
+      document.getElementById('val_plan_x').innerText = '830';
+      document.getElementById('val_plan_y').innerText = '1058';
+      renderReceiptPoster(activeReceipt);
+      showToast('Reset all coordinates to calibrated defaults!');
+    }
+
+    // Authentic Receipt Poster Canvas Renderer
+    async function renderReceiptPoster(data) {
+      const canvas = document.getElementById('receiptCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const spinner = document.getElementById('receiptLoadingSpinner');
+      if (spinner) spinner.classList.remove('hidden');
+
+      try {
+        const template = await getReceiptTemplateImage();
+        canvas.width = 1080;
+        canvas.height = 1350;
+        ctx.drawImage(template, 0, 0, 1080, 1350);
+
+        // Wait for fonts if available
+        if (document.fonts && document.fonts.ready) {
+          await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 400))]);
+        }
+
+        // 1. Receipt Number (Placed immediately after printed 'Receipt No :')
+        ctx.font = `${posterLayout.receipt_no.weight} ${posterLayout.receipt_no.size}px "Poppins", "Space Grotesk", sans-serif`;
+        ctx.fillStyle = posterLayout.receipt_no.color;
+        ctx.textAlign = posterLayout.receipt_no.align;
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(data.receipt_no || ''), posterLayout.receipt_no.x, posterLayout.receipt_no.y);
+
+        // 2. Date (Placed immediately after printed 'Date :')
+        ctx.font = `${posterLayout.date.weight} ${posterLayout.date.size}px "Poppins", sans-serif`;
+        ctx.fillStyle = posterLayout.date.color;
+        ctx.textAlign = posterLayout.date.align;
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(data.donation_date || ''), posterLayout.date.x, posterLayout.date.y);
+
+        // 3. Donor Name (Centered below 'Thank you' and above 'for your kind contribution of')
+        ctx.font = `${posterLayout.donor_name.weight} ${posterLayout.donor_name.size}px "FKL-Dhikk-Bold", "Anek Malayalam", "Poppins", sans-serif`;
+        ctx.fillStyle = posterLayout.donor_name.color;
+        ctx.textAlign = posterLayout.donor_name.align;
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(data.donor_name || ''), posterLayout.donor_name.x, posterLayout.donor_name.y);
+
+        // 4. Address (Centered below Donor Name)
+        ctx.font = `${posterLayout.address.weight} ${posterLayout.address.size}px "FKL-Dhikk-SemiBold", "Anek Malayalam", "Poppins", sans-serif`;
+        ctx.fillStyle = posterLayout.address.color;
+        ctx.textAlign = posterLayout.address.align;
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(data.donor_address || 'Calicut, Kerala'), posterLayout.address.x, posterLayout.address.y);
+
+        // 5. Amount (PURE WHITE text centered inside the blue capsule button!)
+        ctx.font = `${posterLayout.amount.weight} ${posterLayout.amount.size}px "Poppins", "Space Grotesk", sans-serif`;
+        ctx.fillStyle = posterLayout.amount.color; // Pure White #FFFFFF
+        ctx.textAlign = posterLayout.amount.align;
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`\u20B9 ${parseFloat(data.amount || 0).toFixed(2)}`, posterLayout.amount.x, posterLayout.amount.y);
+
+        // 6. Campaigner Details (Centered below 'towards Ihyaussunna Working Fund 2026-27')
+        ctx.font = `${posterLayout.receiver_name.weight} ${posterLayout.receiver_name.size}px "Poppins", "Plus Jakarta Sans", sans-serif`;
+        ctx.fillStyle = posterLayout.receiver_name.color;
+        ctx.textAlign = posterLayout.receiver_name.align;
+        ctx.textBaseline = 'middle';
+        const receiverText = `Collected by: ${data.receiver_name || 'Jazool Sayyid Hashim Bahassan'} | Class ${data.receiver_class || 'THQ'} | ID ${data.receiver_reg || '1600'}`;
+        ctx.fillText(receiverText, posterLayout.receiver_name.x, posterLayout.receiver_name.y);
+
+        // 7. 10 Academic Months Grid (Neatly placed on the LEFT of the official round seal)
+        const allMonths = ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
+        const fullNames = ["june", "july", "august", "september", "october", "november", "december", "january", "february", "march"];
+        const selectedStr = String(data.donation_month || '').toLowerCase();
+
+        const btnW = 54;
+        const btnH = 34;
+        const gapX = 10;
+        const gapY = 10;
+        const totalGridW = 5 * btnW + 4 * gapX; // 310px
+        const startGridX = posterLayout.months_x - totalGridW / 2 + btnW / 2;
+        const startGridY = posterLayout.months_y - (2 * btnH + gapY) / 2 + btnH / 2;
+
+        ctx.font = '600 18px "Poppins", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        allMonths.forEach((abbr, idx) => {
+          let cx = startGridX + (idx % 5) * (btnW + gapX);
+          let cy = startGridY + Math.floor(idx / 5) * (btnH + gapY);
+
+          let isSelected = selectedStr.includes(abbr.toLowerCase()) || selectedStr.includes(fullNames[idx]);
+
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(cx - btnW/2, cy - btnH/2, btnW, btnH, btnH/2);
+          else ctx.rect(cx - btnW/2, cy - btnH/2, btnW, btnH);
+
+          if (isSelected) {
+            ctx.fillStyle = '#00d400';
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+          } else {
+            ctx.fillStyle = 'rgba(0, 212, 0, 0.15)';
+            ctx.fill();
+            ctx.fillStyle = '#00d400';
+          }
+          ctx.fillText(abbr, cx, cy);
+        });
+
+        // 8. Monthly Plan Pill Button (Neatly placed on the RIGHT of the official round seal)
+        if (data.month_plan) {
+          const planText = `Plan: ${data.month_plan}`;
+          ctx.font = '700 24px "Poppins", sans-serif';
+          const planTextW = ctx.measureText(planText).width;
+          const planBtnW = Math.max(planTextW + 48, 200);
+          const planBtnH = 50;
+          const px = posterLayout.plan_x;
+          const py = posterLayout.plan_y;
+
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(px - planBtnW/2, py - planBtnH/2, planBtnW, planBtnH, planBtnH/2);
+          else ctx.rect(px - planBtnW/2, py - planBtnH/2, planBtnW, planBtnH);
+
+          ctx.fillStyle = '#00d400';
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(planText, px, py);
+        }
+
+        // Update modal image
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
+        const modalImg = document.getElementById('modalReceiptImg');
+        if (modalImg) modalImg.src = dataUrl;
+
+      } catch (err) {
+        console.error('Receipt poster rendering error:', err);
+      } finally {
+        if (spinner) spinner.classList.add('hidden');
+      }
+    }
+
+    // Download Active Receipt Poster
+    function downloadActiveReceiptPoster() {
+      const canvas = document.getElementById('receiptCanvas');
+      if (!canvas) return;
+      const link = document.createElement('a');
+      link.download = `receipt_${activeReceipt.receipt_no || 'poster'}.jpg`;
+      link.href = canvas.toDataURL('image/jpeg', 0.95);
+      link.click();
+      showToast('Downloaded Receipt Poster (1080x1350 JPG)!');
+    }
+
+    // Share Active Receipt on WhatsApp
+    function shareActiveReceiptWhatsApp() {
+      const msg = `ജസാക്കല്ലാഹു ഖൈർ..
+അൽ-മഹബ്ബ കുടുംബത്തിന്റെ ഭാഗമായതിന് ഹൃദയം നിറഞ്ഞ നന്ദി.
+
+അനേകായിരം വിദ്യാർത്ഥി സ്വപ്നങ്ങൾക്ക് വേണ്ടി നിങ്ങൾ നൽകിയ ഈ നിലയ്ക്കാത്ത നന്മയ്ക്ക് പതിൻമടങ്ങ് പ്രതിഫലങ്ങൾ പടച്ചോൻ പകരം നൽകട്ടെ.. ആമീൻ
+
+സംഭാവന റസീപ്റ്റ് (${activeReceipt.receipt_no}) ഇതിനോടൊപ്പം നൽകുന്നു.`;
+      
+      const phone = '91' + (activeReceipt.phone || '9847123456').replace(/\D/g, '').slice(-10);
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    // Execute Donor Payment
+    async function executeDonorPayment() {
+      // Generate new official receipt number
+      const newReceiptNo = 'MHB-2026-' + Math.floor(1000 + Math.random() * 9000);
+      const todayFormatted = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-');
+      
+      activeReceipt.receipt_no = newReceiptNo;
+      activeReceipt.donation_date = todayFormatted;
+      activeReceipt.donor_name = document.getElementById('checkoutDonorDisplay')?.innerText || 'Muhammed Shafi';
+      activeReceipt.amount = 500;
+      activeReceipt.donation_month = 'August';
+      activeReceipt.month_plan = '500/month';
+
+      // Render the original receipt poster
+      await renderReceiptPoster(activeReceipt);
+
+      // Update Modal Texts
+      const heading = document.getElementById('modalSuccessHeading');
+      if (heading) heading.innerText = '₹500.00 Received!';
+      const noSpan = document.getElementById('modalSuccessReceiptNo');
+      if (noSpan) noSpan.innerText = newReceiptNo;
+
+      // Show Payment Success Modal with receipt poster
+      document.getElementById('paymentSuccessModal').classList.remove('hidden');
+
+      // Update Dashboard live figures
+      const curCollection = document.getElementById('statTotalCollection');
+      if (curCollection) curCollection.innerText = '₹ 659,633.00';
+      const curToday = document.getElementById('statTodayEntry');
+      if (curToday) curToday.innerText = '₹ 800.00';
+
+      // Prepend to WhatsApp log
+      const logList = document.getElementById('whatsappLogList');
+      if (logList) {
+        const item = document.createElement('div');
+        item.className = 'p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex justify-between items-center';
+        item.innerHTML = `
+          <div>
+            <span class="font-bold text-slate-900 dark:text-white">${activeReceipt.donor_name}</span>
+            <span class="text-slate-400 font-mono text-[10px] ml-2">+91 98471 23456</span>
+            <p class="text-[10px] text-emerald-600 font-semibold mt-0.5">Paid ₹500 via UPI • Receipt Poster ${newReceiptNo} Dispatched</p>
+          </div>
+          <span class="text-[10px] bg-emerald-500/10 text-emerald-600 px-2.5 py-1 rounded-full font-bold">✓✓ Delivered</span>
+        `;
+        logList.prepend(item);
+      }
+    }
+
+    function viewGeneratedReceipt() {
+      closeSuccessModal();
+      switchTab('receipt-preview');
+    }
+
+    function closeSuccessModal() {
+      document.getElementById('paymentSuccessModal').classList.add('hidden');
+    }
+
+    // Field Donation Helpers
+    function setFieldAmount(val) {
+      document.getElementById('fieldCustomAmount').value = val;
+    }
+
+    async function handleFieldDonationSubmit(e) {
+      e.preventDefault();
+      const donor = document.getElementById('fieldDonorName').value || 'FAROOK';
+      const amt = document.getElementById('fieldCustomAmount').value || 100;
+      const newNo = 'MHB-2026-' + Math.floor(1000 + Math.random() * 9000);
+      const todayFormatted = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-');
+
+      activeReceipt.receipt_no = newNo;
+      activeReceipt.donation_date = todayFormatted;
+      activeReceipt.donor_name = donor;
+      activeReceipt.amount = amt;
+      activeReceipt.donation_month = 'September';
+      activeReceipt.month_plan = amt + '/month';
+
+      await renderReceiptPoster(activeReceipt);
+
+      showToast('Recorded donation of ₹' + amt + '! Poster generated and sent to WhatsApp.');
+      switchTab('receipt-preview');
+    }
+
+    // Toast
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').innerText = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3500);
+    }
+
+    // Initial load: render poster on startup
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        renderReceiptPoster(activeReceipt);
+      }, 300);
+
+      const ctx = document.getElementById('monthlyTrendChart');
+      if (ctx) {
+        new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'],
+            datasets: [
+              {
+                label: 'Monthly Collection (₹)',
+                data: [120000, 145000, 180000, 110000, 75000, 29133, 0, 0, 0, 0],
+                borderColor: '#0284C7',
+                backgroundColor: 'rgba(2, 132, 199, 0.08)',
+                borderWidth: 3,
+                tension: 0.4,
+                fill: true,
+                pointBackgroundColor: '#0284C7',
+                pointRadius: 4,
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: false
+              }
+            },
+            scales: {
+              y: {
+                grid: { color: 'rgba(0, 0, 0, 0.04)' },
+                ticks: {
+                  color: '#94a3b8',
+                  callback: (val) => '₹' + (val / 1000) + 'k'
+                }
+              },
+              x: {
+                grid: { display: false },
+                ticks: { color: '#94a3b8' }
+              }
+            }
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>

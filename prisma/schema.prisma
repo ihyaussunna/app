@@ -1,0 +1,418 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// -------------------------------------------------------------
+// ENUMS
+// -------------------------------------------------------------
+
+enum Role {
+  SUPER_ADMIN
+  ACCOUNTANT
+  CLASS_LEADER
+  RECEIVER
+  DONOR
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  RAZORPAY
+  CASHFREE
+  BANK_TRANSFER
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum InstallmentStatus {
+  PENDING
+  PAID
+  PARTIAL
+  OVERDUE
+  WAIVED
+}
+
+enum HandoverStatus {
+  SUBMITTED
+  VERIFIED
+  REJECTED
+}
+
+enum PlanType {
+  MONTHLY_100
+  MONTHLY_200
+  MONTHLY_500
+  MONTHLY_1000
+  CUSTOM
+}
+
+enum MessageStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum MessageType {
+  RECEIPT
+  MONTHLY_REMINDER
+  OVERDUE_NUDGE
+  RECEIVER_DIGEST
+  CLASS_SUMMARY
+}
+
+// -------------------------------------------------------------
+// USER & AUTHENTICATION
+// -------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  username      String?   @unique
+  email         String?   @unique
+  phone         String?   @unique
+  passwordHash  String
+  role          Role      @default(RECEIVER)
+  isActive      Boolean   @default(true)
+  lastLoginAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  receiverProfile    ReceiverProfile?
+  ledClasses         Class[]          @relation("ClassLeader")
+  auditLogs          AuditLog[]
+  verifiedPayments   Payment[]        @relation("AdminVerifier")
+  receivedHandovers  ClassHandover[]  @relation("AdminHandoverReceiver")
+  submittedHandovers ClassHandover[]  @relation("LeaderHandoverSubmitter")
+
+  @@map("users")
+}
+
+// -------------------------------------------------------------
+// INSTITUTIONAL CLASSES & RECEIVERS
+// -------------------------------------------------------------
+
+model Class {
+  id             String           @id @default(cuid())
+  code           String           @unique // "THQ", "ID3", "ID4", etc.
+  name           String
+  academicYear   String           @default("2026-2027")
+  targetAmount   Decimal          @default(0.00) @db.Decimal(12, 2)
+  leaderId       String?          
+  leader         User?            @relation("ClassLeader", fields: [leaderId], references: [id])
+  
+  receivers      ReceiverProfile[]
+  handovers      ClassHandover[]
+  payments       Payment[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@map("classes")
+}
+
+model ReceiverProfile {
+  id             String    @id @default(cuid())
+  userId         String    @unique
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  classId        String
+  class          Class     @relation(fields: [classId], references: [id])
+  
+  regNumber      String
+  hnNumber       String
+  place          String?
+  targetAmount   Decimal   @default(0.00) @db.Decimal(10, 2)
+  legacyId       Int?      @unique
+  
+  donations      Payment[]
+  followUps      FollowUp[]
+  assignedDonors Donor[]
+
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([classId, hnNumber])
+  @@index([classId])
+  @@index([regNumber])
+  @@map("receiver_profiles")
+}
+
+// -------------------------------------------------------------
+// DONOR CRM & PLANS
+// -------------------------------------------------------------
+
+model Donor {
+  id                 String           @id @default(cuid())
+  legacyId           Int?             @unique
+  name               String
+  phone              String?        
+  whatsapp           String
+  email              String?
+  address            String?          @db.Text
+  city               String?
+  district           String?
+  state              String?          @default("Kerala")
+  pincode            String?
+  
+  assignedReceiverId String?
+  assignedReceiver   ReceiverProfile? @relation(fields: [assignedReceiverId], references: [id])
+
+  plans              DonationPlan[]
+  installments       Installment[]
+  payments           Payment[]
+  followUps          FollowUp[]
+  messages           WhatsAppMessage[]
+
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([phone])
+  @@index([whatsapp])
+  @@index([name])
+  @@map("donors")
+}
+
+model DonationPlan {
+  id             String         @id @default(cuid())
+  donorId        String
+  donor          Donor          @relation(fields: [donorId], references: [id], onDelete: Cascade)
+  
+  planType       PlanType       @default(MONTHLY_500)
+  monthlyAmount  Decimal        @db.Decimal(10, 2)
+  academicYear   String         @default("2026-2027")
+  startMonth     String         @default("Jun")
+  endMonth       String         @default("Mar")
+  totalPledged   Decimal        @db.Decimal(12, 2)
+  isActive       Boolean        @default(true)
+  
+  installments   Installment[]
+
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([donorId])
+  @@map("donation_plans")
+}
+
+model Installment {
+  id             String            @id @default(cuid())
+  planId         String
+  plan           DonationPlan      @relation(fields: [planId], references: [id], onDelete: Cascade)
+  donorId        String
+  donor          Donor             @relation(fields: [donorId], references: [id], onDelete: Cascade)
+  
+  monthName      String
+  monthOrder     Int
+  academicYear   String            @default("2026-2027")
+  targetAmount   Decimal           @db.Decimal(10, 2)
+  paidAmount     Decimal           @default(0.00) @db.Decimal(10, 2)
+  status         InstallmentStatus @default(PENDING)
+  dueDate        DateTime
+  paidDate       DateTime?
+
+  payments       Payment[]
+
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@unique([planId, monthName, academicYear])
+  @@index([donorId, status])
+  @@index([monthName, academicYear])
+  @@map("installments")
+}
+
+// -------------------------------------------------------------
+// PAYMENTS & RECEIPTS
+// -------------------------------------------------------------
+
+model Payment {
+  id                  String         @id @default(cuid())
+  receiptNumber       String         @unique
+  legacyReceiptNo     String?
+  
+  donorId             String
+  donor               Donor          @relation(fields: [donorId], references: [id])
+  receiverId          String
+  receiver            ReceiverProfile @relation(fields: [receiverId], references: [id])
+  classId             String
+  class               Class          @relation(fields: [classId], references: [id])
+  installmentId       String?
+  installment         Installment?   @relation(fields: [installmentId], references: [id])
+
+  amount              Decimal        @db.Decimal(10, 2)
+  donationMonths      String
+  paymentMethod       PaymentMethod  @default(CASH)
+  gatewayReferenceId  String?
+  status              PaymentStatus  @default(COMPLETED)
+
+  isVerifiedByLeader  Boolean        @default(false)
+  verifiedByLeaderAt  DateTime?
+  
+  isVerifiedByAdmin   Boolean        @default(false)
+  verifiedByAdminId   String?
+  verifiedByAdmin     User?          @relation("AdminVerifier", fields: [verifiedByAdminId], references: [id])
+  verifiedByAdminAt   DateTime?
+
+  transactionDate     DateTime       @default(now())
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  receipt             Receipt?
+  messages            WhatsAppMessage[]
+
+  @@index([donorId])
+  @@index([receiverId])
+  @@index([classId])
+  @@index([receiptNumber])
+  @@index([status, isVerifiedByAdmin])
+  @@index([transactionDate])
+  @@map("payments")
+}
+
+model Receipt {
+  id              String    @id @default(cuid())
+  paymentId       String    @unique
+  payment         Payment   @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  
+  receiptNumber   String    @unique
+  publicToken     String    @unique @default(cuid())
+  pdfUrl          String?
+  imageUrl        String?
+  hash            String?
+  downloadCount   Int       @default(0)
+  sentViaWhatsApp Boolean   @default(false)
+  
+  createdAt       DateTime  @default(now())
+
+  @@map("receipts")
+}
+
+// -------------------------------------------------------------
+// CLASS HANDOVERS & CASH SETTLEMENT
+// -------------------------------------------------------------
+
+model ClassHandover {
+  id               String         @id @default(cuid())
+  handoverNumber   String         @unique
+  classId          String
+  class            Class          @relation(fields: [classId], references: [id])
+  
+  handoverMonth    String
+  academicYear     String         @default("2026-2027")
+  amount           Decimal        @db.Decimal(12, 2)
+  status           HandoverStatus @default(SUBMITTED)
+  
+  submittedByLeaderId String
+  submittedByLeader   User        @relation("LeaderHandoverSubmitter", fields: [submittedByLeaderId], references: [id])
+  leaderPhone      String?
+  
+  verifiedByAdminId   String?
+  verifiedByAdmin     User?       @relation("AdminHandoverReceiver", fields: [verifiedByAdminId], references: [id])
+  verifiedAt       DateTime?
+  
+  remarks          String?        @db.Text
+  slipUrl          String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([classId, handoverMonth])
+  @@map("class_handovers")
+}
+
+// -------------------------------------------------------------
+// WHATSAPP AUTOMATION ENGINE
+// -------------------------------------------------------------
+
+model WhatsAppMessage {
+  id             String        @id @default(cuid())
+  donorId        String?
+  donor          Donor?        @relation(fields: [donorId], references: [id])
+  paymentId      String?
+  payment        Payment?      @relation(fields: [paymentId], references: [id])
+  
+  recipientPhone String
+  messageType    MessageType   @default(RECEIPT)
+  templateName   String
+  templateParams Json
+  
+  status         MessageStatus @default(QUEUED)
+  wamid          String?       @unique
+  errorDetails   String?       @db.Text
+  retryCount     Int           @default(0)
+  
+  scheduledFor   DateTime?
+  sentAt         DateTime?
+  deliveredAt    DateTime?
+  readAt         DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([recipientPhone])
+  @@index([status])
+  @@index([messageType])
+  @@map("whatsapp_messages")
+}
+
+// -------------------------------------------------------------
+// CRM FOLLOW-UPS & AUDITING
+// -------------------------------------------------------------
+
+model FollowUp {
+  id                 String           @id @default(cuid())
+  donorId            String
+  donor              Donor            @relation(fields: [donorId], references: [id], onDelete: Cascade)
+  assignedReceiverId String
+  assignedReceiver   ReceiverProfile  @relation(fields: [assignedReceiverId], references: [id])
+  
+  dueDate            DateTime
+  status             String           @default("PENDING")
+  notes              String?          @db.Text
+  contactChannel     String?
+  completedAt        DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([assignedReceiverId, dueDate])
+  @@index([status])
+  @@map("follow_ups")
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  action      String
+  entity      String
+  entityId    String
+  oldValues   Json?
+  newValues   Json?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([userId])
+  @@map("audit_logs")
+}
+
+model AppSetting {
+  id          String   @id @default(cuid())
+  category    String   @default("GENERAL")
+  keyName     String   @unique
+  keyValue    String   @db.Text
+  description String?
+  isEncrypted Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+
+  @@map("app_settings")
+}
