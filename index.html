@@ -757,6 +757,7 @@
               <div>
                 <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Message Mode</label>
                 <select id="waQuickMode" class="pill-input w-full text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none">
+                  <option value="awareness_ml" selected>AL MAHABAH Awareness (Malayalam)</option>
                   <option value="template">Approved Template (hello_world)</option>
                   <option value="text">Custom Text (24h Window)</option>
                 </select>
@@ -1510,7 +1511,7 @@
 
     async function sendLiveWhatsAppMessage() {
       const to = document.getElementById('waQuickPhone')?.value.trim();
-      const mode = document.getElementById('waQuickMode')?.value || 'template';
+      const selectedMode = document.getElementById('waQuickMode')?.value || 'awareness_ml';
       const message = document.getElementById('waQuickText')?.value.trim();
 
       if (!to) {
@@ -1518,12 +1519,22 @@
         return;
       }
 
+      let apiPayload = { to, mode: 'template', templateName: 'hello_world', languageCode: 'en_US' };
+      let modeLabel = 'Template (hello_world)';
+      if (selectedMode === 'awareness_ml') {
+        apiPayload = { to, mode: 'template', templateName: 'al_mahabah_awareness_ml', languageCode: 'ml' };
+        modeLabel = 'AL MAHABAH Awareness (ml)';
+      } else if (selectedMode === 'text') {
+        apiPayload = { to, mode: 'text', message };
+        modeLabel = 'Custom Text';
+      }
+
       showToast('Sending WhatsApp message via Meta Cloud API...');
       try {
         const res = await fetch('/api/v1/send_whatsapp', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ to, mode, message })
+          body: JSON.stringify(apiPayload)
         });
         const data = await res.json();
         if (res.ok && data.success) {
@@ -1535,7 +1546,7 @@
             row.innerHTML = `<div>
                 <span class="font-bold text-slate-900 dark:text-white">+${data.to}</span>
                 <span class="text-slate-400 font-mono text-[10px] ml-2">from ${data.from}</span>
-                <p class="text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold mt-0.5">${mode === 'text' ? 'Custom Text' : 'Template (hello_world)'} • ${data.messageId.slice(0, 18)}...</p>
+                <p class="text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold mt-0.5">${modeLabel} • ${data.messageId.slice(0, 18)}...</p>
               </div>
               <span class="text-[10px] bg-emerald-600 text-white px-2.5 py-1 rounded-full font-bold">✓ Sent</span>`;
             logList.prepend(row);
