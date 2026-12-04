@@ -9,7 +9,11 @@
 }
 
 body {
-  font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+}
+
+h1, h2, h3, .font-heading {
+  font-family: var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
 }
 
 .font-malayalam {
