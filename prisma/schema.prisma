@@ -1,3 +1,10 @@
+// =====================================================================
+// IHYAUSSUNNA – CENTRAL DIGITAL MANAGEMENT PLATFORM
+// Multi-Project Normalized Schema (MySQL / MariaDB for Hostinger Prod)
+// Projects: AL MAHABAH, QUAF (Audit Pending), Globeats (Audit Pending)
+// Note: FesPro is strictly excluded per organizational policy.
+// =====================================================================
+
 datasource db {
   provider = "mysql"
   url      = env("DATABASE_URL")
@@ -7,412 +14,513 @@ generator client {
   provider = "prisma-client-js"
 }
 
-// -------------------------------------------------------------
-// ENUMS
-// -------------------------------------------------------------
+enum ProjectModuleStatus {
+  ACTIVE
+  AUDIT_PENDING
+  PLANNED
+  ARCHIVED
+}
 
-enum Role {
+enum GlobalRole {
   SUPER_ADMIN
+  STAFF
+  DONOR
+}
+
+enum ProjectRole {
+  PROJECT_ADMIN
   ACCOUNTANT
   CLASS_LEADER
   RECEIVER
+  EDITOR
+  VIEWER
   DONOR
+}
+
+enum AllocationMode {
+  FIFO
+  MANUAL
+}
+
+enum DueStatus {
+  PENDING
+  PARTIAL
+  PAID
 }
 
 enum PaymentMethod {
   CASH
   UPI
-  RAZORPAY
-  CASHFREE
+  CASHFREE_ONLINE
   BANK_TRANSFER
 }
 
 enum PaymentStatus {
-  PENDING
   COMPLETED
+  REVERSED
+}
+
+enum HandoverStage {
+  RECEIVER_SUBMITTED
+  LEADER_VERIFIED
+  LEADER_REJECTED
+  ADMIN_DEPOSITED
+}
+
+enum CashfreeOrderStatus {
+  CREATED
+  PENDING
+  PAID
   FAILED
+  EXPIRED
   REFUNDED
 }
 
-enum InstallmentStatus {
-  PENDING
-  PAID
-  PARTIAL
-  OVERDUE
-  WAIVED
-}
+// ---------------------------------------------------------------------
+// 1. CENTRAL PROJECT REGISTRY & SSO / RBAC / MFA / AUDIT
+// ---------------------------------------------------------------------
 
-enum HandoverStatus {
-  SUBMITTED
-  VERIFIED
-  REJECTED
-}
+model Project {
+  id             String              @id @default(cuid())
+  slug           String              @unique
+  name           String
+  tagline        String?
+  description    String?             @db.Text
+  moduleStatus   ProjectModuleStatus @default(AUDIT_PENDING)
+  routePrefix    String
+  isPublicListed Boolean             @default(true)
+  displayOrder   Int                 @default(0)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
 
-enum PlanType {
-  MONTHLY_100
-  MONTHLY_200
-  MONTHLY_500
-  MONTHLY_1000
-  CUSTOM
-}
+  userAccess UserProjectAccess[]
 
-enum MessageStatus {
-  QUEUED
-  SENT
-  DELIVERED
-  READ
-  FAILED
+  @@map("projects")
 }
-
-enum MessageType {
-  RECEIPT
-  MONTHLY_REMINDER
-  OVERDUE_NUDGE
-  RECEIVER_DIGEST
-  CLASS_SUMMARY
-}
-
-// -------------------------------------------------------------
-// USER & AUTHENTICATION
-// -------------------------------------------------------------
 
 model User {
-  id            String    @id @default(cuid())
-  name          String
-  username      String?   @unique
-  email         String?   @unique
-  phone         String?   @unique
-  passwordHash  String
-  role          Role      @default(RECEIVER)
-  isActive      Boolean   @default(true)
-  lastLoginAt   DateTime?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id                  String     @id @default(cuid())
+  name                String
+  username            String     @unique
+  email               String?    @unique
+  phone               String?
+  passwordHash        String
+  globalRole          GlobalRole @default(STAFF)
+  mfaEnabled          Boolean    @default(false)
+  mfaSecretEnc        String?
+  isActive            Boolean    @default(true)
+  failedLoginAttempts Int        @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
 
-  receiverProfile    ReceiverProfile?
-  ledClasses         Class[]          @relation("ClassLeader")
-  auditLogs          AuditLog[]
-  verifiedPayments   Payment[]        @relation("AdminVerifier")
-  receivedHandovers  ClassHandover[]  @relation("AdminHandoverReceiver")
-  submittedHandovers ClassHandover[]  @relation("LeaderHandoverSubmitter")
+  projectAccess    UserProjectAccess[]
+  sessions         Session[]
+  resetTokens      PasswordResetToken[]
+  auditLogs        AuditLog[]
+  notifications    Notification[]
+  receiverProfile  MahabahReceiver?
+  donorProfile     MahabahDonor?
+  ledClasses       MahabahClass[]       @relation("MahabahClassLeader")
 
   @@map("users")
 }
 
-// -------------------------------------------------------------
-// INSTITUTIONAL CLASSES & RECEIVERS
-// -------------------------------------------------------------
+model UserProjectAccess {
+  id              String      @id @default(cuid())
+  userId          String
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId       String
+  project         Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectRole     ProjectRole @default(VIEWER)
+  permissionsJson Json?
+  isActive        Boolean     @default(true)
+  assignedBy      String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
-model Class {
-  id             String           @id @default(cuid())
-  code           String           @unique // "THQ", "ID3", "ID4", etc.
-  name           String
-  academicYear   String           @default("2026-2027")
-  targetAmount   Decimal          @default(0.00) @db.Decimal(12, 2)
-  leaderId       String?          
-  leader         User?            @relation("ClassLeader", fields: [leaderId], references: [id])
-  
-  receivers      ReceiverProfile[]
-  handovers      ClassHandover[]
-  payments       Payment[]
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
-
-  @@map("classes")
+  @@unique([userId, projectId])
+  @@index([projectId])
+  @@map("user_project_access")
 }
 
-model ReceiverProfile {
-  id             String    @id @default(cuid())
-  userId         String    @unique
-  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  classId        String
-  class          Class     @relation(fields: [classId], references: [id])
-  
-  regNumber      String
-  hnNumber       String
-  place          String?
-  targetAmount   Decimal   @default(0.00) @db.Decimal(10, 2)
-  legacyId       Int?      @unique
-  
-  donations      Payment[]
-  followUps      FollowUp[]
-  assignedDonors Donor[]
+model Session {
+  id          String    @id @default(cuid())
+  tokenHash   String    @unique
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  csrfSecret  String
+  mfaVerified Boolean   @default(false)
+  ipAddress   String?
+  userAgent   String?
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
 
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-
-  @@unique([classId, hnNumber])
-  @@index([classId])
-  @@index([regNumber])
-  @@map("receiver_profiles")
+  @@index([userId])
+  @@map("sessions")
 }
 
-// -------------------------------------------------------------
-// DONOR CRM & PLANS
-// -------------------------------------------------------------
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
 
-model Donor {
-  id                 String           @id @default(cuid())
-  legacyId           Int?             @unique
-  name               String
-  phone              String?        
-  whatsapp           String
-  email              String?
-  address            String?          @db.Text
-  city               String?
-  district           String?
-  state              String?          @default("Kerala")
-  pincode            String?
-  
-  assignedReceiverId String?
-  assignedReceiver   ReceiverProfile? @relation(fields: [assignedReceiverId], references: [id])
-
-  plans              DonationPlan[]
-  installments       Installment[]
-  payments           Payment[]
-  followUps          FollowUp[]
-  messages           WhatsAppMessage[]
-
-  createdAt          DateTime         @default(now())
-  updatedAt          DateTime         @updatedAt
-
-  @@index([phone])
-  @@index([whatsapp])
-  @@index([name])
-  @@map("donors")
-}
-
-model DonationPlan {
-  id             String         @id @default(cuid())
-  donorId        String
-  donor          Donor          @relation(fields: [donorId], references: [id], onDelete: Cascade)
-  
-  planType       PlanType       @default(MONTHLY_500)
-  monthlyAmount  Decimal        @db.Decimal(10, 2)
-  academicYear   String         @default("2026-2027")
-  startMonth     String         @default("Jun")
-  endMonth       String         @default("Mar")
-  totalPledged   Decimal        @db.Decimal(12, 2)
-  isActive       Boolean        @default(true)
-  
-  installments   Installment[]
-
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-
-  @@index([donorId])
-  @@map("donation_plans")
-}
-
-model Installment {
-  id             String            @id @default(cuid())
-  planId         String
-  plan           DonationPlan      @relation(fields: [planId], references: [id], onDelete: Cascade)
-  donorId        String
-  donor          Donor             @relation(fields: [donorId], references: [id], onDelete: Cascade)
-  
-  monthName      String
-  monthOrder     Int
-  academicYear   String            @default("2026-2027")
-  targetAmount   Decimal           @db.Decimal(10, 2)
-  paidAmount     Decimal           @default(0.00) @db.Decimal(10, 2)
-  status         InstallmentStatus @default(PENDING)
-  dueDate        DateTime
-  paidDate       DateTime?
-
-  payments       Payment[]
-
-  createdAt      DateTime          @default(now())
-  updatedAt      DateTime          @updatedAt
-
-  @@unique([planId, monthName, academicYear])
-  @@index([donorId, status])
-  @@index([monthName, academicYear])
-  @@map("installments")
-}
-
-// -------------------------------------------------------------
-// PAYMENTS & RECEIPTS
-// -------------------------------------------------------------
-
-model Payment {
-  id                  String         @id @default(cuid())
-  receiptNumber       String         @unique
-  legacyReceiptNo     String?
-  
-  donorId             String
-  donor               Donor          @relation(fields: [donorId], references: [id])
-  receiverId          String
-  receiver            ReceiverProfile @relation(fields: [receiverId], references: [id])
-  classId             String
-  class               Class          @relation(fields: [classId], references: [id])
-  installmentId       String?
-  installment         Installment?   @relation(fields: [installmentId], references: [id])
-
-  amount              Decimal        @db.Decimal(10, 2)
-  donationMonths      String
-  paymentMethod       PaymentMethod  @default(CASH)
-  gatewayReferenceId  String?
-  status              PaymentStatus  @default(COMPLETED)
-
-  isVerifiedByLeader  Boolean        @default(false)
-  verifiedByLeaderAt  DateTime?
-  
-  isVerifiedByAdmin   Boolean        @default(false)
-  verifiedByAdminId   String?
-  verifiedByAdmin     User?          @relation("AdminVerifier", fields: [verifiedByAdminId], references: [id])
-  verifiedByAdminAt   DateTime?
-
-  transactionDate     DateTime       @default(now())
-  createdAt           DateTime       @default(now())
-  updatedAt           DateTime       @updatedAt
-
-  receipt             Receipt?
-  messages            WhatsAppMessage[]
-
-  @@index([donorId])
-  @@index([receiverId])
-  @@index([classId])
-  @@index([receiptNumber])
-  @@index([status, isVerifiedByAdmin])
-  @@index([transactionDate])
-  @@map("payments")
-}
-
-model Receipt {
-  id              String    @id @default(cuid())
-  paymentId       String    @unique
-  payment         Payment   @relation(fields: [paymentId], references: [id], onDelete: Cascade)
-  
-  receiptNumber   String    @unique
-  publicToken     String    @unique @default(cuid())
-  pdfUrl          String?
-  imageUrl        String?
-  hash            String?
-  downloadCount   Int       @default(0)
-  sentViaWhatsApp Boolean   @default(false)
-  
-  createdAt       DateTime  @default(now())
-
-  @@map("receipts")
-}
-
-// -------------------------------------------------------------
-// CLASS HANDOVERS & CASH SETTLEMENT
-// -------------------------------------------------------------
-
-model ClassHandover {
-  id               String         @id @default(cuid())
-  handoverNumber   String         @unique
-  classId          String
-  class            Class          @relation(fields: [classId], references: [id])
-  
-  handoverMonth    String
-  academicYear     String         @default("2026-2027")
-  amount           Decimal        @db.Decimal(12, 2)
-  status           HandoverStatus @default(SUBMITTED)
-  
-  submittedByLeaderId String
-  submittedByLeader   User        @relation("LeaderHandoverSubmitter", fields: [submittedByLeaderId], references: [id])
-  leaderPhone      String?
-  
-  verifiedByAdminId   String?
-  verifiedByAdmin     User?       @relation("AdminHandoverReceiver", fields: [verifiedByAdminId], references: [id])
-  verifiedAt       DateTime?
-  
-  remarks          String?        @db.Text
-  slipUrl          String?
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
-
-  @@index([classId, handoverMonth])
-  @@map("class_handovers")
-}
-
-// -------------------------------------------------------------
-// WHATSAPP AUTOMATION ENGINE
-// -------------------------------------------------------------
-
-model WhatsAppMessage {
-  id             String        @id @default(cuid())
-  donorId        String?
-  donor          Donor?        @relation(fields: [donorId], references: [id])
-  paymentId      String?
-  payment        Payment?      @relation(fields: [paymentId], references: [id])
-  
-  recipientPhone String
-  messageType    MessageType   @default(RECEIPT)
-  templateName   String
-  templateParams Json
-  
-  status         MessageStatus @default(QUEUED)
-  wamid          String?       @unique
-  errorDetails   String?       @db.Text
-  retryCount     Int           @default(0)
-  
-  scheduledFor   DateTime?
-  sentAt         DateTime?
-  deliveredAt    DateTime?
-  readAt         DateTime?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-
-  @@index([recipientPhone])
-  @@index([status])
-  @@index([messageType])
-  @@map("whatsapp_messages")
-}
-
-// -------------------------------------------------------------
-// CRM FOLLOW-UPS & AUDITING
-// -------------------------------------------------------------
-
-model FollowUp {
-  id                 String           @id @default(cuid())
-  donorId            String
-  donor              Donor            @relation(fields: [donorId], references: [id], onDelete: Cascade)
-  assignedReceiverId String
-  assignedReceiver   ReceiverProfile  @relation(fields: [assignedReceiverId], references: [id])
-  
-  dueDate            DateTime
-  status             String           @default("PENDING")
-  notes              String?          @db.Text
-  contactChannel     String?
-  completedAt        DateTime?
-  createdAt          DateTime         @default(now())
-  updatedAt          DateTime         @updatedAt
-
-  @@index([assignedReceiverId, dueDate])
-  @@index([status])
-  @@map("follow_ups")
+  @@index([userId])
+  @@map("password_reset_tokens")
 }
 
 model AuditLog {
-  id          String   @id @default(cuid())
-  userId      String?
-  user        User?    @relation(fields: [userId], references: [id])
-  action      String
-  entity      String
-  entityId    String
-  oldValues   Json?
-  newValues   Json?
-  ipAddress   String?
-  userAgent   String?
-  createdAt   DateTime @default(now())
+  id                String   @id @default(cuid())
+  userId            String?
+  user              User?    @relation(fields: [userId], references: [id])
+  projectSlug       String?
+  actorRole         String?
+  action            String
+  entityType        String
+  entityId          String
+  previousValueJson Json?
+  newValueJson      Json?
+  remarks           String?  @db.Text
+  ipAddress         String?
+  userAgent         String?
+  createdAt         DateTime @default(now())
 
-  @@index([entity, entityId])
+  @@index([projectSlug, entityType, entityId])
   @@index([userId])
+  @@index([createdAt])
   @@map("audit_logs")
 }
 
-model AppSetting {
+model Notification {
   id          String   @id @default(cuid())
-  category    String   @default("GENERAL")
-  keyName     String   @unique
-  keyValue    String   @db.Text
-  description String?
-  isEncrypted Boolean  @default(false)
-  updatedAt   DateTime @updatedAt
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectSlug String?
+  title       String
+  body        String   @db.Text
+  channel     String   @default("IN_APP")
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
 
-  @@map("app_settings")
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+// ---------------------------------------------------------------------
+// 2. AL MAHABAH – FUND COLLECTION DOMAIN MODELS
+// ---------------------------------------------------------------------
+
+model MahabahAcademicYear {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  startDate DateTime
+  endDate   DateTime
+  isActive  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  classes        MahabahClass[]
+  commitments    MahabahCommitment[]
+  monthlyDues    MahabahMonthlyDue[]
+  payments       MahabahPayment[]
+  cashfreeOrders MahabahCashfreeOrder[]
+
+  @@map("mahabah_academic_years")
+}
+
+model MahabahClass {
+  id             String              @id @default(cuid())
+  code           String              @unique
+  name           String
+  academicYearId String
+  academicYear   MahabahAcademicYear @relation(fields: [academicYearId], references: [id])
+  leaderUserId   String?
+  leaderUser     User?               @relation("MahabahClassLeader", fields: [leaderUserId], references: [id])
+  targetAmount   Decimal             @default(0.00) @db.Decimal(12, 2)
+  createdAt      DateTime            @default(now())
+
+  receivers MahabahReceiver[]
+  payments  MahabahPayment[]
+  handovers MahabahCashHandover[]
+
+  @@map("mahabah_classes")
+}
+
+model MahabahReceiver {
+  id               String       @id @default(cuid())
+  userId           String       @unique
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  classId          String
+  class            MahabahClass @relation(fields: [classId], references: [id])
+  regNumber        String
+  hnNumber         String
+  isVerified       Boolean      @default(false)
+  verifiedAt       DateTime?
+  legacyReceiverId Int?         @unique
+  createdAt        DateTime     @default(now())
+
+  donors    MahabahDonor[]
+  payments  MahabahPayment[]
+  handovers MahabahCashHandover[]
+
+  @@unique([classId, hnNumber])
+  @@map("mahabah_receivers")
+}
+
+model MahabahDonor {
+  id                    String           @id @default(cuid())
+  userId                String?          @unique
+  user                  User?            @relation(fields: [userId], references: [id])
+  donorCode             String           @unique
+  name                  String
+  phone                 String?
+  whatsapp              String
+  email                 String?
+  address               String?          @db.Text
+  assignedReceiverId    String?
+  assignedReceiver      MahabahReceiver? @relation(fields: [assignedReceiverId], references: [id])
+  unallocatedCredit     Decimal          @default(0.00) @db.Decimal(12, 2)
+  legacyDonorKey        String?
+  isActive              Boolean          @default(true)
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  commitments     MahabahCommitment[]
+  monthlyDues     MahabahMonthlyDue[]
+  payments        MahabahPayment[]
+  creditLedger    MahabahUnallocatedCreditLedger[]
+  cashfreeOrders  MahabahCashfreeOrder[]
+
+  @@index([whatsapp])
+  @@index([assignedReceiverId])
+  @@map("mahabah_donors")
+}
+
+model MahabahCommitment {
+  id                 String              @id @default(cuid())
+  donorId            String
+  donor              MahabahDonor        @relation(fields: [donorId], references: [id], onDelete: Cascade)
+  academicYearId     String
+  academicYear       MahabahAcademicYear @relation(fields: [academicYearId], references: [id])
+  monthlyAmount      Decimal             @db.Decimal(10, 2)
+  effectiveFromMonth Int                 @default(1)
+  isActive           Boolean             @default(true)
+  createdAt          DateTime            @default(now())
+
+  @@index([donorId, academicYearId])
+  @@map("mahabah_commitments")
+}
+
+model MahabahMonthlyDue {
+  id             String              @id @default(cuid())
+  donorId        String
+  donor          MahabahDonor        @relation(fields: [donorId], references: [id], onDelete: Cascade)
+  academicYearId String
+  academicYear   MahabahAcademicYear @relation(fields: [academicYearId], references: [id])
+  monthIndex     Int
+  monthName      String
+  dueAmount      Decimal             @db.Decimal(10, 2)
+  paidAmount     Decimal             @default(0.00) @db.Decimal(10, 2)
+  balanceAmount  Decimal             @db.Decimal(10, 2)
+  status         DueStatus           @default(PENDING)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  allocations MahabahPaymentAllocation[]
+
+  @@unique([donorId, academicYearId, monthIndex])
+  @@index([status])
+  @@map("mahabah_monthly_dues")
+}
+
+model MahabahPayment {
+  id                String              @id @default(cuid())
+  paymentNumber     String              @unique
+  receiptNumber     String              @unique
+  donorId           String
+  donor             MahabahDonor        @relation(fields: [donorId], references: [id])
+  academicYearId    String
+  academicYear      MahabahAcademicYear @relation(fields: [academicYearId], references: [id])
+  receiverId        String?
+  receiver          MahabahReceiver?    @relation(fields: [receiverId], references: [id])
+  classId           String?
+  class             MahabahClass?       @relation(fields: [classId], references: [id])
+  totalAmount       Decimal             @db.Decimal(12, 2)
+  allocatedAmount   Decimal             @db.Decimal(12, 2)
+  unallocatedAmount Decimal             @default(0.00) @db.Decimal(12, 2)
+  method            PaymentMethod
+  gatewayReference  String?             @unique
+  status            PaymentStatus       @default(COMPLETED)
+  allocationMode    AllocationMode      @default(FIFO)
+  isBackdated       Boolean             @default(false)
+  backdateReason    String?             @db.Text
+  receivedAt        DateTime
+  recordedAt        DateTime            @default(now())
+  recordedByUserId  String?
+
+  allocations  MahabahPaymentAllocation[]
+  creditLedger MahabahUnallocatedCreditLedger[]
+  reversal     MahabahPaymentReversal?
+  receipt      MahabahReceipt?
+  handoverItem MahabahCashHandoverItem?
+
+  @@index([donorId])
+  @@index([receiverId])
+  @@index([status])
+  @@map("mahabah_payments")
+}
+
+model MahabahPaymentAllocation {
+  id              String            @id @default(cuid())
+  paymentId       String
+  payment         MahabahPayment    @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  monthlyDueId    String
+  monthlyDue      MahabahMonthlyDue @relation(fields: [monthlyDueId], references: [id])
+  allocatedAmount Decimal           @db.Decimal(10, 2)
+  allocationMode  AllocationMode
+  createdAt       DateTime          @default(now())
+
+  @@unique([paymentId, monthlyDueId])
+  @@map("mahabah_payment_allocations")
+}
+
+model MahabahUnallocatedCreditLedger {
+  id           String         @id @default(cuid())
+  donorId      String
+  donor        MahabahDonor   @relation(fields: [donorId], references: [id], onDelete: Cascade)
+  paymentId    String
+  payment      MahabahPayment @relation(fields: [paymentId], references: [id])
+  deltaAmount  Decimal        @db.Decimal(10, 2)
+  balanceAfter Decimal        @db.Decimal(12, 2)
+  entryType    String
+  remarks      String?        @db.Text
+  createdAt    DateTime       @default(now())
+
+  @@index([donorId])
+  @@map("mahabah_unallocated_credit_ledger")
+}
+
+model MahabahPaymentReversal {
+  id                String         @id @default(cuid())
+  originalPaymentId String         @unique
+  originalPayment   MahabahPayment @relation(fields: [originalPaymentId], references: [id])
+  reversalNumber    String         @unique
+  reversedAmount    Decimal        @db.Decimal(12, 2)
+  reason            String         @db.Text
+  approvedByUserId  String
+  createdAt         DateTime       @default(now())
+
+  @@map("mahabah_payment_reversals")
+}
+
+model MahabahReceipt {
+  id                String         @id @default(cuid())
+  receiptNumber     String         @unique
+  paymentId         String         @unique
+  payment           MahabahPayment @relation(fields: [paymentId], references: [id])
+  verificationToken String         @unique
+  verificationHash  String
+  issuedAt          DateTime       @default(now())
+
+  @@map("mahabah_receipts")
+}
+
+model MahabahCashHandover {
+  id                   String        @id @default(cuid())
+  handoverNumber       String        @unique
+  receiverId           String
+  receiver             MahabahReceiver @relation(fields: [receiverId], references: [id])
+  classId              String
+  class                MahabahClass  @relation(fields: [classId], references: [id])
+  classLeaderUserId    String?
+  superAdminUserId     String?
+  submittedAmount      Decimal       @db.Decimal(12, 2)
+  leaderVerifiedAmount Decimal?      @db.Decimal(12, 2)
+  discrepancyAmount    Decimal       @default(0.00) @db.Decimal(12, 2)
+  leaderRemarks        String?       @db.Text
+  adminDepositedAmount Decimal?      @db.Decimal(12, 2)
+  bankAccountRef       String?
+  depositSlipNo        String?
+  adminRemarks         String?       @db.Text
+  stage                HandoverStage @default(RECEIVER_SUBMITTED)
+  submittedAt          DateTime      @default(now())
+  leaderVerifiedAt     DateTime?
+  adminDepositedAt     DateTime?
+
+  items MahabahCashHandoverItem[]
+
+  @@index([classId, stage])
+  @@map("mahabah_cash_handovers")
+}
+
+model MahabahCashHandoverItem {
+  id         String              @id @default(cuid())
+  handoverId String
+  handover   MahabahCashHandover @relation(fields: [handoverId], references: [id], onDelete: Cascade)
+  paymentId  String              @unique
+  payment    MahabahPayment      @relation(fields: [paymentId], references: [id])
+  amount     Decimal             @db.Decimal(10, 2)
+
+  @@map("mahabah_cash_handover_items")
+}
+
+model MahabahCashfreeOrder {
+  id               String              @id @default(cuid())
+  orderId          String              @unique
+  donorId          String
+  donor            MahabahDonor        @relation(fields: [donorId], references: [id])
+  academicYearId   String
+  academicYear     MahabahAcademicYear @relation(fields: [academicYearId], references: [id])
+  amount           Decimal             @db.Decimal(12, 2)
+  currency         String              @default("INR")
+  allocationMode   AllocationMode      @default(FIFO)
+  manualPlanJson   Json?
+  cfOrderId        String?
+  paymentSessionId String?
+  environment      String              @default("sandbox")
+  status           CashfreeOrderStatus @default(CREATED)
+  verifiedAt       DateTime?
+  createdPaymentId String?
+  createdAt        DateTime            @default(now())
+
+  @@index([donorId])
+  @@index([status])
+  @@map("mahabah_cashfree_orders")
+}
+
+model MahabahPaymentGatewayEvent {
+  id                String   @id @default(cuid())
+  gateway           String   @default("cashfree")
+  eventId           String   @unique
+  orderId           String?
+  eventType         String
+  rawPayloadJson    Json
+  signatureVerified Boolean
+  processedAt       DateTime @default(now())
+
+  @@index([orderId])
+  @@map("mahabah_payment_gateway_events")
+}
+
+model MahabahWhatsAppMessage {
+  id             String   @id @default(cuid())
+  donorId        String?
+  paymentId      String?
+  recipientPhone String
+  messageType    String
+  templateName   String
+  status         String   @default("QUEUED")
+  providerWamid  String?  @unique
+  errorMessage   String?  @db.Text
+  sentAt         DateTime?
+  createdAt      DateTime @default(now())
+
+  @@index([recipientPhone])
+  @@index([status])
+  @@map("mahabah_whatsapp_messages")
 }

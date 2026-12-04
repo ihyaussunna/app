@@ -1,70 +1,38 @@
-# NEW AL MAHABAH – Security Architecture & Data Protection Standard
+# IHYAUSSUNNA – Security Architecture & Authorization Design
 
 ---
 
-## 1. Security Architecture Principles
+## 1. Security Boundary Separation
 
-NEW AL MAHABAH handles institutional financial collections, donor phone numbers, and WhatsApp communication logs. Security is built into the architecture using a **Defense-in-Depth** model.
-
-```mermaid
-graph TD
-    subgraph Perimeter["Perimeter & Transport Security"]
-        Cloudflare["DDoS Protection & WAF"]
-        TLS["TLS 1.3 Transport Encryption"]
-        Headers["Strict Security Headers (CSP, HSTS)"]
-    end
-
-    subgraph AuthLayer["Authentication & Authorization"]
-        Argon2["Argon2id Password Hashing"]
-        HttpOnly["Encrypted HttpOnly Session Cookies"]
-        RBAC["Multi-Tenant RBAC Guard (Zero-Trust)"]
-    end
-
-    subgraph AppData["Application & Data Security"]
-        Zod["Zod Strict Runtime Validation"]
-        PrismaParam["Prisma Parameterized Queries (Zero SQLi)"]
-        HMAC["HMAC-SHA256 Webhook Signatures"]
-        AuditLog["Tamper-Evident Audit Logging"]
-    end
-
-    Perimeter --> AuthLayer
-    AuthLayer --> AppData
-```
+- **Public Institutional Website (`/`, `/projects/*`, `/verify`)**: Renders zero internal user rosters, zero donor phone lists, and zero financial ledgers. Only explicitly listed projects and published announcements are exposed.
+- **Management Portal (`/portal/*`)**: Guarded strictly at every API route and data boundary by opaque server-backed session cookies, CSRF tokens, MFA enforcement, and project assignment validation.
 
 ---
 
-## 2. Threat Modeling & OWASP Top 10 Mitigations
+## 2. Authentication, Password Hashing & Session Controls
 
-| OWASP Vulnerability | Threat Scenario | NEW AL MAHABAH Countermeasure |
-| :--- | :--- | :--- |
-| **A01: Broken Access Control** | A receiver attempts to view another class's donors or edit admin totals. | Strict tenant boundary enforcement at the database query level (`WHERE receiverId = session.user.receiverProfileId`). Server Actions explicitly verify session claims before executing queries. |
-| **A02: Cryptographic Failures** | Plain text passwords in database (as found in legacy audit). | All passwords upgraded to **Argon2id** (memory cost: 65,536 KiB, time cost: 3 iterations). Sensitive API keys and tokens stored in secured `.env` files with `chmod 600`. |
-| **A03: Injection (SQL / XSS)** | Malicious donor names or notes containing SQL or script tags. | **Prisma ORM** uses 100% parameterized queries under the hood, making SQL injection impossible. React/Next.js automatically escapes JSX outputs, neutralizing Stored and Reflected XSS. |
-| **A04: Insecure Design** | Double-submission of donations resulting in duplicate receipts. | Time-window idempotency filters duplicate entries within 15 seconds. Financial totals are validated with double-entry reconciliation before status flips to `VERIFIED`. |
-| **A05: Security Misconfiguration**| Exposed debug files or open directory indexing. | Production build strips source maps. Nginx blocks direct access to `.env`, `.git`, and private directories. Disables `X-Powered-By` headers. |
-| **A06: Vulnerable Components** | Outdated npm packages. | Automated dependency vulnerability scans via `npm audit` and Dependabot alerts. |
-| **A07: Auth & Identification** | Brute-force credential guessing on receiver accounts. | Sliding-window rate limiting on login routes (5 attempts per 15 minutes per IP). Progressive delay on failed authentication attempts. |
-| **A08: Software & Data Integrity**| Forged incoming webhooks from attackers mimicking Meta or Razorpay. | Mandatory **HMAC-SHA256** cryptographic signature validation with timing-safe string comparison (`crypto.timingSafeEqual`) on all webhook endpoints. |
-| **A09: Logging & Monitoring** | Unauthorized financial edits occur without accountability. | The `AuditLog` table permanently captures user ID, IP address, user agent, old value, and new value for every financial update, deletion, or verification. |
-| **A10: SSRF** | Attacker supplies custom image URL for receipt generation. | Dynamic receipt rendering uses local internal templates and vectors only; external resource fetching is strictly prohibited. |
+1. **Password Storage**: Native **Argon2id** (`m=65536 KiB, t=3, p=1`, 16-byte random CSPRNG salt, 32-byte tag) verified using `crypto.timingSafeEqual`.
+2. **Brute-Force Protection & Rate Limiting**: Sliding-window throttling per IP + account identifier (`12 attempts / 5 minutes`), plus automatic 15-minute account lockouts after 5 consecutive failed logins.
+3. **Opaque DB-Backed Sessions (`sessions` table)**:
+   - Session tokens are SHA-256 hashed before DB storage; raw secrets remain strictly in `HttpOnly`, `SameSite=Lax`, `Secure` (production) cookies.
+   - Instant single-session revocation (`LOGOUT`) and **Revoke All Devices** (`LOGOUT_ALL_DEVICES`).
+4. **Two-Factor Authentication (TOTP MFA - RFC 6238)**:
+   - Privileged accounts can enroll Base32 authenticator secrets encrypted at rest with AES-256-GCM (`src/lib/security/totp.ts`).
+5. **CSRF Protection**:
+   - Every mutating portal endpoint verifies both `Origin`/`Host` consistency and timing-safe `x-csrf-token` validation tied to the session's `csrfSecret`.
 
 ---
 
-## 3. Cryptographic Receipt Verification Token
+## 3. Multi-Project RBAC & Data Isolation
 
-To eliminate counterfeit donation receipts:
-1. Every receipt is issued with a cryptographically secure public verification token:
-   $$\text{Token} = \text{HMAC-SHA256}(\text{PaymentId} \parallel \text{Amount} \parallel \text{Timestamp}, \text{SecretSalt})$$
-2. A QR code printed on the physical and digital receipt resolves to:
-   ```
-   https://mahabah.imsmarkaz.org/verify-receipt/{publicToken}
-   ```
-3. When scanned, the system fetches and displays the genuine, unalterable receipt details directly from the immutable database, instantly exposing forged slips.
+Signing into the central SSO **NEVER** grants implicit access to any project:
+- Every project API calls `hasProjectAccess(session, projectSlug, allowedProjectRoles)`.
+- Example: A user assigned strictly to `QUAF` receives `403 Forbidden` on `/api/al-mahabah/*` and `/api/globeats/*`.
+- A `DONOR` role inside `AL MAHABAH` can query **only** their own `user_id`-linked donor profile, dues, payments, and receipts (IDOR prevention).
 
 ---
 
-## 4. Secure Environment Variables & Key Rotation
+## 4. Secret Hygiene & Security Headers
 
-- Secrets are never committed to version control (`.gitignore` enforces exclusions for `.env*`).
-- Production environment variables are owned exclusively by the system administrator on the Hostinger VPS.
-- WhatsApp permanent system user tokens and Razorpay secret keys are rotated every 90 days according to institutional security protocol.
+- Gateway credentials (`CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_WEBHOOK_SECRET`) and Meta WhatsApp Permanent Tokens (`WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_ID`) remain strictly in server environment variables / server config files and are **never returned to frontend bundles or APIs**.
+- Security response headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`) enforced globally via `next.config.ts`.

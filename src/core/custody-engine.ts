@@ -10,7 +10,7 @@
  * 5. Institutional Bank Balance
  */
 
-import { sanitizeCurrency } from './allocation-engine.ts';
+import { sanitizeCurrency } from './allocation-engine';
 
 export type HandoverStage = 
   | 'RECEIVER_SUBMITTED'
