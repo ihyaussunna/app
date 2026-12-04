@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff, ArrowUpRight, Globe, AlertCircle, KeyRound } from 'lucide-react';
+import { Eye, EyeOff, ArrowUpRight, AlertCircle, KeyRound } from 'lucide-react';
 
 const PROJECT_HOME_LINKS = [
   {
@@ -24,7 +24,7 @@ const PROJECT_HOME_LINKS = [
     name: 'Globeats',
     subtitle: 'globeats.ihyaussunna.in',
     href: 'https://globeats.ihyaussunna.in/',
-    logo: null,
+    logo: '/uploads/globeats_logo.png',
     accent: 'hover:border-indigo-300/60',
   },
 ];
@@ -246,15 +246,11 @@ export default function PortalSplitEntry() {
                 >
                   <div className="flex w-full items-center justify-between">
                     <div className="flex h-10 w-16 items-center justify-center rounded-xl bg-white px-2 py-1 shadow-sm">
-                      {item.logo ? (
-                        <img
-                          src={item.logo}
-                          alt={item.name}
-                          className="max-h-7 w-auto object-contain"
-                        />
-                      ) : (
-                        <Globe className="h-5 w-5 text-[#0A6EB4]" />
-                      )}
+                      <img
+                        src={item.logo}
+                        alt={item.name}
+                        className="max-h-7 w-auto object-contain"
+                      />
                     </div>
                     <ArrowUpRight className="h-4 w-4 text-white/75 transition group-hover:text-[#0A6EB4]" />
                   </div>
