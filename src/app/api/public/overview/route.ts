@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getDb, ensurePlatformSeeded } from '@/lib/db';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   await ensurePlatformSeeded();
   const db = getDb();
