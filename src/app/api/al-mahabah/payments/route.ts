@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getDb, ensurePlatformSeeded } from '@/lib/db';
 import { getServerSession, hasProjectAccess, verifyCsrfRequest, getClientMetadata } from '@/lib/auth/session';
 import { recordDonationPayment, reversePayment, applyUnallocatedDonorCredit } from '@/lib/mahabah/ledger';
+import { autoDispatchPaymentWhatsApp } from '@/lib/notifications/whatsapp';
 import { formatIST } from '@/lib/time';
 
 const recordSchema = z.object({
@@ -171,7 +172,11 @@ export async function POST(req: Request) {
       ipAddress,
       userAgent,
     });
-    return NextResponse.json({ success: true, payment: res }, { status: 201 });
+    const whatsappResult = await autoDispatchPaymentWhatsApp({
+      donorId: parsed.data.donorId,
+      paymentId: res.paymentId,
+    });
+    return NextResponse.json({ success: true, payment: res, whatsapp: whatsappResult }, { status: 201 });
   } catch (err: unknown) {
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Payment error' }, { status: 400 });
   }

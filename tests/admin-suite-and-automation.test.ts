@@ -1,0 +1,62 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ensurePlatformSeeded, getDb, resetDbForTests, resetSeedFlagForTests } from '@/lib/db';
+import {
+  autoDispatchPaymentWhatsApp,
+  getWhatsAppSettings,
+  updateWhatsAppSettings,
+} from '@/lib/notifications/whatsapp';
+
+const dbFile = path.join(os.tmpdir(), `ihya_admin_suite_${Date.now()}_${Math.random().toString(16).slice(2)}.db`);
+
+beforeAll(async () => {
+  resetDbForTests(dbFile);
+  resetSeedFlagForTests();
+  await ensurePlatformSeeded();
+});
+
+afterAll(() => {
+  resetDbForTests();
+  resetSeedFlagForTests();
+  try {
+    fs.rmSync(dbFile, { force: true });
+  } catch {}
+});
+
+describe('AL MAHABAH Admin Suite & WhatsApp Automation', () => {
+  it('seeds all 16 union classes and official student roster CSV is present', () => {
+    const db = getDb();
+    const classes = db.prepare('SELECT code FROM mahabah_classes ORDER BY code ASC').all() as Array<{ code: string }>;
+    const codes = classes.map((c) => c.code);
+    expect(codes.length).toBeGreaterThanOrEqual(16);
+    expect(codes).toEqual(
+      expect.arrayContaining(['THQ', 'U1', 'U2', 'UT3', 'UH3', 'S3', 'ID3', 'NF3', 'UT4', 'UH4', 'S4', 'ID4', 'NF4', 'L2', 'L3', 'L4'])
+    );
+
+    const rosterPath = path.join(process.cwd(), 'src', 'data', 'students_roster.csv');
+    expect(fs.existsSync(rosterPath)).toBe(true);
+    const lines = fs.readFileSync(rosterPath, 'utf8').trim().split(/\r?\n/);
+    expect(lines.length).toBe(1251); // 1 header + 1250 student campaigners
+  });
+
+  it('persists WhatsApp automation rules and respects auto-send toggle cleanly', async () => {
+    const initial = await getWhatsAppSettings();
+    expect(initial.auto_send_on_payment).toBe(1);
+
+    const updated = await updateWhatsAppSettings({
+      autoSendOnPayment: false,
+      reminderDay1: 2,
+      reminderDay2: 15,
+    });
+    expect(updated.auto_send_on_payment).toBe(0);
+    expect(updated.reminder_day_1).toBe(2);
+    expect(updated.reminder_day_2).toBe(15);
+
+    const skipped = await autoDispatchPaymentWhatsApp({ donorId: 'dnr-shafi', paymentId: 'pay-seed-001' });
+    expect(skipped).toEqual({ skipped: true, reason: 'Auto-send disabled' });
+
+    await updateWhatsAppSettings({ autoSendOnPayment: true });
+  });
+});

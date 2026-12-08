@@ -27,6 +27,12 @@ export function getDb(): DatabaseSync {
   const schemaSql = fs.readFileSync(schemaPath, 'utf8');
   db.exec(schemaSql);
 
+  // Idempotent runtime migrations for existing live databases
+  const recCols = db.prepare(`PRAGMA table_info(mahabah_receivers)`).all() as Array<{ name: string }>;
+  if (!recCols.some((c) => c.name === 'place')) {
+    db.exec(`ALTER TABLE mahabah_receivers ADD COLUMN place TEXT`);
+  }
+
   dbInstance = db;
   initializedPath = target;
   return db;
@@ -303,6 +309,28 @@ export async function ensurePlatformSeeded(): Promise<void> {
         now
       );
     }
+
+    // 5. Idempotently ensure all 16 official union classes & default WhatsApp automation settings exist
+    const existingAy = db.prepare('SELECT id FROM mahabah_academic_years WHERE is_active = 1 LIMIT 1').get() as
+      | { id: string }
+      | undefined;
+    if (existingAy) {
+      const allClassCodes = ['THQ', 'U1', 'U2', 'UT3', 'UH3', 'S3', 'ID3', 'NF3', 'UT4', 'UH4', 'S4', 'ID4', 'NF4', 'L2', 'L3', 'L4'];
+      const upsertClass = db.prepare(`
+        INSERT OR IGNORE INTO mahabah_classes (id, code, name, academic_year_id, leader_user_id, target_amount_paise, created_at_utc)
+        VALUES (?, ?, ?, ?, NULL, ?, ?)
+      `);
+      for (const code of allClassCodes) {
+        const clsId = `cls-${code.toLowerCase()}`;
+        upsertClass.run(clsId, code, `Class ${code}`, existingAy.id, 25000000, now);
+      }
+    }
+
+    db.prepare(`
+      INSERT OR IGNORE INTO mahabah_whatsapp_settings (
+        id, auto_send_on_payment, default_template, default_language, reminder_day_1, reminder_day_2, auto_retry_failed, updated_at_utc
+      ) VALUES ('default', 1, 'al_mahabah_awareness_ml', 'ml', 1, 10, 0, ?)
+    `).run(now);
   })();
 
   try {

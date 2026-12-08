@@ -13,10 +13,27 @@ import {
   Receipt,
   MessageSquare,
   Plus,
+  Menu,
+  X,
+  PieChart,
+  Trophy,
+  Monitor,
+  HandCoins,
+  TrendingUp,
+  Search,
   Send,
-  RotateCcw,
 } from 'lucide-react';
 import ReceiptPosterModal, { ReceiptPosterData } from '@/components/ReceiptPosterModal';
+import OverviewAnalyticsSection, { DailyChartPoint } from '@/components/al-mahabah/OverviewAnalyticsSection';
+import WhatsAppAutomationPanel from '@/components/al-mahabah/WhatsAppAutomationPanel';
+import {
+  ClassRankingsTab,
+  ClassDashboardTab,
+  ClassCollectionsMatrixTab,
+  AllDonationsTab,
+  StudentsDirectoryTab,
+  StudentPerformanceTab,
+} from '@/components/al-mahabah/DirectoryAndRankingsTabs';
 
 interface MonthlyDue {
   id: string;
@@ -41,22 +58,57 @@ interface DonorRecord {
   dues: MonthlyDue[];
 }
 
+type AdminTab =
+  | 'overview'
+  | 'class_rankings'
+  | 'class_dashboard'
+  | 'donations'
+  | 'collect'
+  | 'verify'
+  | 'donors'
+  | 'class_collections'
+  | 'cashfree'
+  | 'students'
+  | 'student_stats'
+  | 'whatsapp';
+
 export default function AlMahabahPortalPage() {
   const router = useRouter();
   const [csrfToken, setCsrfToken] = useState('');
   const [role, setRole] = useState<string>('');
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
-  const [activeTab, setActiveTab] = useState<'overview' | 'collect' | 'donors' | 'handovers' | 'cashfree' | 'whatsapp'>('overview');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
 
   const [dashboard, setDashboard] = useState<Record<string, unknown> | null>(null);
   const [donors, setDonors] = useState<DonorRecord[]>([]);
+  const [donorSearch, setDonorSearch] = useState('');
   const [payments, setPayments] = useState<Array<Record<string, unknown>>>([]);
+  const [students, setStudents] = useState<Array<Record<string, unknown>>>([]);
+  const [commitmentRequests, setCommitmentRequests] = useState<Array<Record<string, unknown>>>([]);
   const [handoverData, setHandoverData] = useState<{
     handovers: Array<Record<string, unknown>>;
     unsubmittedCashPayments: Array<Record<string, unknown>>;
   }>({ handovers: [], unsubmittedCashPayments: [] });
-  const [waLogs, setWaLogs] = useState<Array<Record<string, unknown>>>([]);
+
+  const [waState, setWaState] = useState<{
+    providerStatus: { configured?: boolean; displayPhoneNumber?: string | null; verifiedName?: string | null };
+    settings: {
+      auto_send_on_payment: number;
+      default_template: string;
+      default_language: string;
+      reminder_day_1: number;
+      reminder_day_2: number;
+    } | null;
+    stats: Record<string, number>;
+    logs: Array<Record<string, unknown>>;
+  }>({
+    providerStatus: {},
+    settings: null,
+    stats: {},
+    logs: [],
+  });
 
   const [activeReceipt, setActiveReceipt] = useState<ReceiptPosterData | null>(null);
 
@@ -77,7 +129,7 @@ export default function AlMahabahPortalPage() {
 
   // Donor Self-Pay / Request State
   const [reqAmountInr, setReqAmountInr] = useState('1000');
-  const [reqMonth, setReqMonth] = useState('4');
+  const [reqMonth] = useState('4');
   const [reqReason, setReqReason] = useState('');
   const [cfOrderResult, setCfOrderResult] = useState<Record<string, unknown> | null>(null);
 
@@ -89,13 +141,9 @@ export default function AlMahabahPortalPage() {
   const [depositBankRef, setDepositBankRef] = useState('IMSU-SBI-MAIN');
   const [depositSlipNo, setDepositSlipNo] = useState('');
 
-  // WhatsApp Quick Send State
-  const [waPhone, setWaPhone] = useState('7012450418');
-  const [waTemplate, setWaTemplate] = useState<'al_mahabah_awareness_ml' | 'hello_world'>('al_mahabah_awareness_ml');
-
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 4500);
+    setTimeout(() => setToast(''), 5000);
   };
 
   const loadAll = async () => {
@@ -118,11 +166,13 @@ export default function AlMahabahPortalPage() {
     setRole(dJson.role);
 
     if (dJson.role !== 'DONOR') {
-      const [dnRes, payRes, hoRes, waRes] = await Promise.all([
+      const [dnRes, payRes, hoRes, waRes, stRes, crRes] = await Promise.all([
         fetch('/api/al-mahabah/donors'),
         fetch('/api/al-mahabah/payments'),
         fetch('/api/al-mahabah/handovers'),
         fetch('/api/al-mahabah/whatsapp'),
+        fetch('/api/al-mahabah/students'),
+        fetch('/api/al-mahabah/commitment-requests'),
       ]);
       if (dnRes.ok) {
         const j = await dnRes.json();
@@ -131,7 +181,17 @@ export default function AlMahabahPortalPage() {
       }
       if (payRes.ok) setPayments((await payRes.json()).payments || []);
       if (hoRes.ok) setHandoverData(await hoRes.json());
-      if (waRes.ok) setWaLogs((await waRes.json()).logs || []);
+      if (waRes.ok) {
+        const w = await waRes.json();
+        setWaState({
+          providerStatus: w.providerStatus || {},
+          settings: w.settings || null,
+          stats: w.stats || {},
+          logs: w.logs || [],
+        });
+      }
+      if (stRes.ok) setStudents((await stRes.json()).students || []);
+      if (crRes.ok) setCommitmentRequests((await crRes.json()).requests || []);
     }
   };
 
@@ -170,7 +230,8 @@ export default function AlMahabahPortalPage() {
     }
 
     const monthsStr = (d.payment.allocations as Array<{ monthName: string }>).map((a) => a.monthName).join(', ') || 'Credit';
-    showToast(`Recorded ${d.payment.receiptNumber} (${allocMode})!`);
+    const waNote = d.whatsapp?.sent ? ' • WhatsApp Auto-Dispatched!' : '';
+    showToast(`Recorded ${d.payment.receiptNumber} (${allocMode})${waNote}`);
     setActiveReceipt({
       receiptNumber: d.payment.receiptNumber,
       donorName: selectedDonor?.name || 'Donor',
@@ -304,25 +365,63 @@ export default function AlMahabahPortalPage() {
     }
   };
 
-  const handleSendWhatsApp = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleQuickWhatsApp = async (phone: string, donorId?: string, paymentId?: string) => {
     const res = await fetch('/api/al-mahabah/whatsapp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrfToken },
       body: JSON.stringify({
-        recipientPhone: waPhone,
-        messageType: waTemplate === 'al_mahabah_awareness_ml' ? 'AWARENESS' : 'HELLO_TEST',
-        templateName: waTemplate,
-        languageCode: waTemplate === 'al_mahabah_awareness_ml' ? 'ml' : 'en_US',
+        action: 'send_single',
+        recipientPhone: phone,
+        messageType: paymentId ? 'PAYMENT_CONFIRMATION' : 'MONTHLY_REMINDER',
+        templateName: waState.settings?.default_template || 'al_mahabah_awareness_ml',
+        languageCode: waState.settings?.default_language === 'en_US' ? 'en_US' : 'ml',
+        donorId,
+        paymentId,
       }),
     });
     const d = await res.json();
     if (res.ok) {
-      showToast(d.sent ? `WhatsApp Dispatched! (${d.wamid})` : `Status: ${d.status} ${d.error || ''}`);
+      showToast(d.sent ? `WhatsApp Dispatched (${d.wamid})` : `Status: ${d.status} ${d.error || ''}`);
       loadAll();
     } else {
-      showToast('Error: ' + d.error);
+      showToast('Error: ' + (d.error || 'Dispatch failed'));
     }
+  };
+
+  const handleReviewCommitment = async (requestId: string, approve: boolean) => {
+    const res = await fetch('/api/al-mahabah/commitment-requests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrfToken },
+      body: JSON.stringify({ action: 'review', requestId, approve }),
+    });
+    const d = await res.json();
+    if (res.ok) {
+      showToast(`Commitment request ${approve ? 'approved' : 'rejected'}!`);
+      loadAll();
+    } else {
+      showToast('Error: ' + (d.error || 'Failed to review request'));
+    }
+  };
+
+  const handleExportSummary = () => {
+    const rows = payments
+      .map((p) => [
+        String(p.receipt_number),
+        String(p.donor_name),
+        String(p.class_code || ''),
+        (Number(p.total_amount_paise) / 100).toFixed(2),
+        String(p.method),
+        String(p.status),
+        (p.recordedAtIst as { full: string })?.full || '',
+      ].join(','))
+      .join('\n');
+    const blob = new Blob([`Receipt,Donor,Class,AmountINR,Method,Status,RecordedIST\n${rows}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'AL_MAHABAH_Executive_Summary.csv';
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   if (error) {
@@ -341,7 +440,7 @@ export default function AlMahabahPortalPage() {
   }
 
   if (!dashboard) {
-    return <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">Loading AL MAHABAH...</div>;
+    return <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">Loading AL MAHABAH Admin Suite...</div>;
   }
 
   // DONOR SELF-SERVICE PORTAL VIEW
@@ -352,7 +451,7 @@ export default function AlMahabahPortalPage() {
     const donorPays = (dashboard.payments || []) as Array<Record<string, unknown>>;
 
     return (
-      <div className="min-h-screen bg-slate-50 p-4 sm:p-8 dark:bg-slate-950">
+      <div className="min-h-screen bg-slate-50 p-4 sm:p-8">
         <ReceiptPosterModal receipt={activeReceipt} onClose={() => setActiveReceipt(null)} />
         <div className="mx-auto max-w-5xl space-y-6">
           <div className="flex items-center justify-between">
@@ -373,25 +472,24 @@ export default function AlMahabahPortalPage() {
           {toast && <div className="rounded-2xl bg-emerald-50 p-3 text-xs font-bold text-emerald-800">{toast}</div>}
 
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <div className="rounded-3xl bg-white p-5 shadow-sm border border-slate-200">
+            <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
               <span className="text-[10px] font-bold text-slate-400">MONTHLY COMMITMENT</span>
               <p className="mt-1 text-xl font-extrabold">₹{(summary.monthlyCommitmentPaise / 100).toFixed(2)}</p>
             </div>
-            <div className="rounded-3xl bg-white p-5 shadow-sm border border-slate-200">
+            <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
               <span className="text-[10px] font-bold text-slate-400">ACADEMIC YEAR PAID</span>
               <p className="mt-1 text-xl font-extrabold text-emerald-600">₹{(summary.totalPaidPaise / 100).toFixed(2)}</p>
             </div>
-            <div className="rounded-3xl bg-white p-5 shadow-sm border border-slate-200">
+            <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
               <span className="text-[10px] font-bold text-slate-400">OUTSTANDING DUES</span>
               <p className="mt-1 text-xl font-extrabold text-amber-600">₹{(summary.totalOutstandingPaise / 100).toFixed(2)}</p>
             </div>
-            <div className="rounded-3xl bg-white p-5 shadow-sm border border-slate-200">
+            <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
               <span className="text-[10px] font-bold text-slate-400">UNALLOCATED CREDIT</span>
               <p className="mt-1 text-xl font-extrabold text-[#0B4C8C]">₹{(summary.unallocatedCreditPaise / 100).toFixed(2)}</p>
             </div>
           </div>
 
-          {/* MONTH-WISE DUES & ONLINE PAY */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="rounded-3xl border border-slate-200 bg-white p-6 lg:col-span-7">
               <div className="mb-4 flex items-center justify-between">
@@ -406,7 +504,7 @@ export default function AlMahabahPortalPage() {
               {cfOrderResult && (
                 <div className="mb-4 rounded-2xl border border-blue-200 bg-blue-50 p-3 text-xs text-[#0B4C8C]">
                   Order Created: <strong className="font-mono">{String(cfOrderResult.orderId)}</strong> • Status:{' '}
-                  <strong>{String(cfOrderResult.status)}</strong> (Confirmed strictly via verified Cashfree webhook)
+                  <strong>{String(cfOrderResult.status)}</strong>
                 </div>
               )}
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
@@ -474,7 +572,7 @@ export default function AlMahabahPortalPage() {
           </div>
 
           <div className="rounded-3xl border border-slate-200 bg-white p-6">
-            <h2 className="mb-3 text-sm font-extrabold">Official Payment History & Receipts</h2>
+            <h2 className="mb-3 text-sm font-extrabold">Official Payment History &amp; Receipts</h2>
             <div className="space-y-2 text-xs">
               {donorPays.map((p) => (
                 <div key={String(p.id)} className="flex flex-wrap items-center justify-between rounded-2xl border border-slate-100 bg-slate-50 p-3">
@@ -511,538 +609,621 @@ export default function AlMahabahPortalPage() {
     );
   }
 
-  // STAFF / CLASS LEADER / RECEIVER / SUPER ADMIN OPERATIONAL PORTAL
+  // =========================================================================
+  // FULL AL MAHABAH ADMIN SUITE + WHATSAPP AUTOMATION
+  // =========================================================================
   const m = (dashboard.metrics || {}) as Record<string, number>;
   const classRankings = (dashboard.classRankings || []) as Array<Record<string, unknown>>;
+  const receiverRankings = (dashboard.receiverRankings || []) as Array<Record<string, unknown>>;
+  const classesList = (dashboard.classes || []) as Array<{ id: string; code: string; name: string }>;
+  const dailyChart = (dashboard.dailyCollection30d || []) as DailyChartPoint[];
+  const recentPayments = (dashboard.recentPayments || []) as Array<Record<string, unknown>>;
+  const classMonthMatrix = (dashboard.classMonthMatrix || []) as Array<{
+    class_id: string;
+    class_code: string;
+    month_index: number | null;
+    due_paise: number;
+    paid_paise: number;
+    balance_paise: number;
+  }>;
+
+  const navSections: Array<{ title: string; items: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> }> = [
+    {
+      title: 'OVERVIEW & ANALYTICS',
+      items: [
+        { id: 'overview', label: 'Dashboard', icon: PieChart },
+        { id: 'class_rankings', label: 'Class Rankings', icon: Trophy },
+        { id: 'class_dashboard', label: 'Class Dashboards', icon: Monitor },
+      ],
+    },
+    {
+      title: 'DONATIONS & VERIFICATION',
+      items: [
+        { id: 'donations', label: 'All Donations', icon: Receipt },
+        { id: 'collect', label: 'Record Entry', icon: CreditCard },
+        { id: 'verify', label: 'Verify Requests', icon: CheckCircle2 },
+        { id: 'donors', label: 'Donors Directory', icon: Users },
+        { id: 'class_collections', label: 'Class Collections', icon: HandCoins },
+        { id: 'cashfree', label: 'Cashfree Gateway', icon: Wallet },
+      ],
+    },
+    {
+      title: 'CAMPAIGNERS & STUDENTS',
+      items: [
+        { id: 'students', label: 'Students Directory', icon: Users },
+        { id: 'student_stats', label: 'Performance Stats', icon: TrendingUp },
+      ],
+    },
+    {
+      title: 'AUTOMATION & MESSAGING',
+      items: [{ id: 'whatsapp', label: 'WhatsApp Automation', icon: MessageSquare }],
+    },
+  ];
+
+  const tabTitles: Record<AdminTab, string> = {
+    overview: 'Dashboard Analytics',
+    class_rankings: 'Class Rankings & Progress',
+    class_dashboard: 'Class Dashboards',
+    donations: 'All Donations & Receipts',
+    collect: 'Record Payment (FIFO / Manual)',
+    verify: 'Verify Requests & Handover Custody',
+    donors: 'Donors Directory & 10-Month Dues',
+    class_collections: 'Class Collections Fee Matrix',
+    cashfree: 'Cashfree PG Gateway',
+    students: 'Students Directory',
+    student_stats: 'Campaigner Performance Stats',
+    whatsapp: 'WhatsApp Cloud Automation',
+  };
+
+  const filteredDonors = donors.filter((d) => {
+    if (!donorSearch) return true;
+    const q = donorSearch.toLowerCase();
+    return d.name.toLowerCase().includes(q) || d.donor_code.toLowerCase().includes(q) || d.whatsapp.includes(q);
+  });
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="flex min-h-screen bg-slate-50 text-slate-900">
       <ReceiptPosterModal receipt={activeReceipt} onClose={() => setActiveReceipt(null)} />
 
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-4 py-3.5 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link href="/portal" className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:text-[#0B4C8C]">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-            <img src="/uploads/mahabba_logo.png" alt="AL MAHABAH" className="h-9 object-contain" />
+      {/* Mobile Sidebar Overlay */}
+      {sidebarOpen && <div onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-40 bg-slate-900/50 lg:hidden" />}
+
+      {/* Navy Admin Suite Sidebar matching mahabha.ihyaussunna.in */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col bg-gradient-to-b from-[#0C356A] to-[#082246] text-slate-200 transition-transform lg:static lg:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
+          <div className="flex items-center gap-2.5">
+            <img src="/uploads/mahabba_logo.png" alt="AL MAHABAH" className="h-9 w-9 rounded-xl bg-white p-1 object-contain" />
             <div>
-              <h1 className="text-sm font-extrabold text-[#0B4C8C] dark:text-[#48AEE0]">AL MAHABAH OPERATIONS</h1>
-              <p className="text-[11px] text-slate-500">
-                Academic Year {String(dashboard.academicYear)} • Role: <strong>{role}</strong>
+              <p className="text-sm font-black tracking-tight text-white">AL MAHABAH</p>
+              <p className="text-[10px] font-bold tracking-wider text-sky-300">ADMIN SUITE</p>
+            </div>
+          </div>
+          <button onClick={() => setSidebarOpen(false)} className="text-slate-300 lg:hidden">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="mx-3 mt-4 rounded-2xl border border-white/10 bg-white/5 p-3">
+          <p className="text-xs font-extrabold text-white">Admin Console</p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-[10px] text-emerald-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {role} • AY {String(dashboard.academicYear)}
+          </p>
+        </div>
+
+        <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
+          {navSections.map((sec) => (
+            <div key={sec.title}>
+              <p className="px-3 mb-1.5 text-[10px] font-extrabold tracking-wider text-sky-300/70">{sec.title}</p>
+              <div className="space-y-0.5">
+                {sec.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        setSidebarOpen(false);
+                      }}
+                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${
+                        active ? 'bg-white/15 text-white shadow-sm' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                      }`}
+                    >
+                      <Icon className={`h-4 w-4 ${active ? 'text-amber-300' : 'text-sky-300'}`} />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        <div className="border-t border-white/10 p-3">
+          <Link
+            href="/portal"
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-sky-200 hover:bg-white/10 hover:text-white"
+          >
+            <ArrowLeft className="h-4 w-4" /> Central SSO Portal
+          </Link>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3.5 backdrop-blur sm:px-6">
+          <div className="flex items-center gap-3">
+            <button onClick={() => setSidebarOpen(true)} className="rounded-xl border border-slate-200 p-2 text-slate-700 lg:hidden">
+              <Menu className="h-4 w-4" />
+            </button>
+            <div>
+              <p className="text-[10px] font-bold text-slate-400">
+                AL MAHABAH &gt; <span className="text-[#0B4C8C]">{tabTitles[activeTab]}</span>
               </p>
+              <h1 className="text-base font-black text-slate-900 sm:text-lg">{tabTitles[activeTab]}</h1>
             </div>
           </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6">
-        {toast && (
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-800">
-            {toast}
+          <div className="flex items-center gap-2">
+            <span className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 sm:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Live System
+            </span>
+            <button
+              onClick={() => setActiveTab('whatsapp')}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
+            >
+              <MessageSquare className="h-3.5 w-3.5" /> WhatsApp
+            </button>
           </div>
-        )}
+        </header>
 
-        {/* NAVIGATION PILLS */}
-        <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 dark:border-slate-800 dark:bg-slate-900">
-          {[
-            { id: 'overview', label: 'Custody & Dashboard', icon: Wallet },
-            { id: 'collect', label: 'Record Payment (FIFO/Manual)', icon: CreditCard },
-            { id: 'donors', label: 'Donors & 10-Month Dues', icon: Users },
-            { id: 'handovers', label: '3-Stage Cash Handover', icon: CheckCircle2 },
-            { id: 'cashfree', label: 'Cashfree Gateway', icon: Receipt },
-            { id: 'whatsapp', label: 'WhatsApp Automation', icon: MessageSquare },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
-                  active ? 'bg-[#0B4C8C] text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" /> {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* TAB 1: DASHBOARD & STRICT CUSTODY SEPARATION */}
-        {activeTab === 'overview' && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <div className="rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                <span className="text-[10px] font-bold uppercase text-slate-400">Donor Payments Recorded</span>
-                <p className="mt-1 text-2xl font-extrabold">₹{(m.totalReceivedPaise / 100).toLocaleString('en-IN')}</p>
-                <p className="mt-1 text-[11px] text-slate-500">{m.totalPayments} immutable vouchers</p>
-              </div>
-
-              <div className="rounded-3xl border border-amber-200 bg-amber-50/50 p-5 dark:bg-slate-900">
-                <span className="text-[10px] font-bold uppercase text-amber-700">Stage 1: Receiver Cash-in-Hand</span>
-                <p className="mt-1 text-2xl font-extrabold text-amber-800">₹{(m.receiverCashInHandPaise / 100).toLocaleString('en-IN')}</p>
-                <p className="mt-1 text-[11px] text-amber-700">Pending Handover to Leader</p>
-              </div>
-
-              <div className="rounded-3xl border border-blue-200 bg-blue-50/50 p-5 dark:bg-slate-900">
-                <span className="text-[10px] font-bold uppercase text-[#0B4C8C]">Stage 2: Class Leader Custody</span>
-                <p className="mt-1 text-2xl font-extrabold text-[#0B4C8C]">₹{(m.classLeaderCustodyPaise / 100).toLocaleString('en-IN')}</p>
-                <p className="mt-1 text-[11px] text-[#166EB4]">Pending Admin Bank Deposit</p>
-              </div>
-
-              <div className="rounded-3xl border border-emerald-200 bg-emerald-50/60 p-5 dark:bg-slate-900">
-                <span className="text-[10px] font-bold uppercase text-emerald-700">Stage 3: Institutional Deposits</span>
-                <p className="mt-1 text-2xl font-extrabold text-emerald-700">
-                  ₹{((m.adminDepositedCashPaise + m.digitalSettledPaise) / 100).toLocaleString('en-IN')}
-                </p>
-                <p className="mt-1 text-[11px] text-emerald-700">Verified Cash + Online Settled</p>
-              </div>
+        <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-4 sm:p-6">
+          {toast && (
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-800 shadow-sm">
+              {toast}
             </div>
+          )}
 
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-                <h3 className="mb-3 text-sm font-extrabold">Class Custody & Collection Rankings</h3>
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-slate-500">
-                      <th className="py-2">Class</th>
-                      <th className="py-2">Recorded</th>
-                      <th className="py-2">Leader Verified</th>
-                      <th className="py-2">Admin Deposited</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {classRankings.map((c) => (
-                      <tr key={String(c.id)}>
-                        <td className="py-2.5 font-bold">{String(c.code)}</td>
-                        <td className="py-2.5">₹{(Number(c.recorded_paise) / 100).toFixed(2)}</td>
-                        <td className="py-2.5 text-[#0B4C8C]">₹{(Number(c.leader_verified_paise) / 100).toFixed(2)}</td>
-                        <td className="py-2.5 font-bold text-emerald-600">₹{(Number(c.admin_deposited_paise) / 100).toFixed(2)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+          {activeTab === 'overview' && (
+            <OverviewAnalyticsSection
+              metrics={m}
+              topClassCode={String(dashboard.metrics ? (dashboard.metrics as Record<string, unknown>).topClassCode || 'NF3' : 'NF3')}
+              dailyChart={dailyChart}
+              recentPayments={recentPayments}
+              onNavigateTab={(t) => setActiveTab(t as AdminTab)}
+              onExportSummary={handleExportSummary}
+            />
+          )}
 
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-                <h3 className="mb-3 text-sm font-extrabold">Recent Verified Payment Vouchers (IST)</h3>
-                <div className="space-y-2 text-xs">
-                  {payments.slice(0, 6).map((p) => (
-                    <div key={String(p.id)} className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800">
-                      <div>
-                        <span className="font-mono font-bold">{String(p.receipt_number)}</span> •{' '}
-                        <span className="font-semibold">{String(p.donor_name)}</span>
-                        <span className="block text-[10px] text-slate-400">
-                          {String(p.method)} • {String(p.allocation_mode)} • {(p.recordedAtIst as { full: string })?.full}
-                          {p.status === 'REVERSED' && ' • [REVERSED]'}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-extrabold">₹{(Number(p.total_amount_paise) / 100).toFixed(2)}</span>
-                        {p.status === 'COMPLETED' && (
-                          <button
-                            onClick={() => handleReversePayment(String(p.id))}
-                            title="Reverse Transaction (Audit Trail)"
-                            className="rounded-lg border border-rose-200 bg-white p-1.5 text-rose-600 hover:bg-rose-50"
-                          >
-                            <RotateCcw className="h-3 w-3" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+          {activeTab === 'class_rankings' && <ClassRankingsTab classRankings={classRankings} />}
 
-        {/* TAB 2: RECORD DONATION (FIFO & MANUAL ALLOCATION ENGINE) */}
-        {activeTab === 'collect' && (
-          <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="mb-4 text-base font-extrabold">Record Contribution & Execute Allocation</h2>
-            <form onSubmit={handleRecordPayment} className="space-y-4 text-xs">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block font-bold">Select Donor</label>
-                  <select
-                    value={selectedDonorId}
-                    onChange={(e) => setSelectedDonorId(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800"
-                  >
-                    {donors.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name} ({d.donor_code})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block font-bold">Amount Received (₹)</label>
-                  <input
-                    type="number"
-                    required
-                    min={1}
-                    value={payAmountInr}
-                    onChange={(e) => setPayAmountInr(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 font-bold dark:border-slate-700 dark:bg-slate-800"
-                  />
-                </div>
-              </div>
+          {activeTab === 'class_dashboard' && (
+            <ClassDashboardTab classes={classesList} classRankings={classRankings} students={students} payments={payments} />
+          )}
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block font-bold">Payment Method</label>
-                  <select
-                    value={payMethod}
-                    onChange={(e) => setPayMethod(e.target.value as typeof payMethod)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800"
-                  >
-                    <option value="CASH">Cash (Enters Stage 1 Receiver Custody)</option>
-                    <option value="UPI">UPI Direct</option>
-                    <option value="BANK_TRANSFER">Bank Transfer (UTR)</option>
-                  </select>
-                </div>
+          {activeTab === 'donations' && (
+            <AllDonationsTab
+              payments={payments}
+              classes={classesList}
+              onViewReceipt={(r) => setActiveReceipt(r)}
+              onReverse={handleReversePayment}
+              onSendWhatsApp={(phone, donorId, paymentId) => handleQuickWhatsApp(phone, donorId, paymentId)}
+            />
+          )}
 
-                <div>
-                  <label className="mb-1 block font-bold">Allocation Mode</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setAllocMode('FIFO')}
-                      className={`rounded-xl py-2.5 font-bold ${
-                        allocMode === 'FIFO' ? 'bg-[#0B4C8C] text-white' : 'border border-slate-200 text-slate-600'
-                      }`}
+          {activeTab === 'class_collections' && (
+            <ClassCollectionsMatrixTab classes={classesList} classMonthMatrix={classMonthMatrix} />
+          )}
+
+          {activeTab === 'students' && (
+            <StudentsDirectoryTab
+              students={students}
+              classes={classesList}
+              csrfToken={csrfToken}
+              role={role}
+              onRefresh={loadAll}
+              onToast={showToast}
+            />
+          )}
+
+          {activeTab === 'student_stats' && <StudentPerformanceTab receiverRankings={receiverRankings} />}
+
+          {activeTab === 'whatsapp' && (
+            <WhatsAppAutomationPanel
+              csrfToken={csrfToken}
+              providerStatus={waState.providerStatus}
+              settings={waState.settings}
+              stats={waState.stats}
+              logs={waState.logs}
+              classes={classesList}
+              onRefresh={loadAll}
+              onToast={showToast}
+            />
+          )}
+
+          {/* RECORD DONATION (FIFO & MANUAL + AUTO WHATSAPP) */}
+          {activeTab === 'collect' && (
+            <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="mb-4 text-base font-extrabold">Record Contribution &amp; Execute Allocation</h2>
+              <form onSubmit={handleRecordPayment} className="space-y-4 text-xs">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-bold">Select Donor</label>
+                    <select
+                      value={selectedDonorId}
+                      onChange={(e) => setSelectedDonorId(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5"
                     >
-                      FIFO (Auto Oldest)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAllocMode('MANUAL')}
-                      className={`rounded-xl py-2.5 font-bold ${
-                        allocMode === 'MANUAL' ? 'bg-[#0B4C8C] text-white' : 'border border-slate-200 text-slate-600'
-                      }`}
-                    >
-                      Manual Months
-                    </button>
+                      {donors.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.name} ({d.donor_code})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-bold">Amount Received (₹)</label>
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      value={payAmountInr}
+                      onChange={(e) => setPayAmountInr(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5 font-bold"
+                    />
                   </div>
                 </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-bold">Payment Method</label>
+                    <select
+                      value={payMethod}
+                      onChange={(e) => setPayMethod(e.target.value as typeof payMethod)}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5"
+                    >
+                      <option value="CASH">Cash (Enters Stage 1 Receiver Custody)</option>
+                      <option value="UPI">UPI Direct</option>
+                      <option value="BANK_TRANSFER">Bank Transfer (UTR)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block font-bold">Allocation Mode</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setAllocMode('FIFO')}
+                        className={`rounded-xl py-2.5 font-bold ${
+                          allocMode === 'FIFO' ? 'bg-[#0B4C8C] text-white' : 'border border-slate-200 text-slate-600'
+                        }`}
+                      >
+                        FIFO (Auto Oldest)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAllocMode('MANUAL')}
+                        className={`rounded-xl py-2.5 font-bold ${
+                          allocMode === 'MANUAL' ? 'bg-[#0B4C8C] text-white' : 'border border-slate-200 text-slate-600'
+                        }`}
+                      >
+                        Manual Months
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {allocMode === 'MANUAL' && selectedDonor && (
+                  <div className="space-y-2 rounded-2xl border border-blue-200 bg-blue-50/50 p-4">
+                    <p className="font-bold text-[#0B4C8C]">Select Specific Months &amp; Exact Allocation Amounts:</p>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                      {selectedDonor.dues.map((due) => (
+                        <div key={due.id} className="rounded-xl border border-slate-200 bg-white p-2">
+                          <span className="block font-bold">{due.month_name}</span>
+                          <span className="text-[10px] text-slate-500">Bal: ₹{(due.balance_amount_paise / 100).toFixed(0)}</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={due.balance_amount_paise / 100}
+                            disabled={due.balance_amount_paise === 0}
+                            value={manualAmounts[due.id] || ''}
+                            onChange={(e) => setManualAmounts({ ...manualAmounts, [due.id]: e.target.value })}
+                            placeholder="0"
+                            className="mt-1 w-full rounded border border-slate-200 px-1.5 py-1 text-xs"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 gap-3 rounded-2xl bg-slate-50 p-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-[10px] font-bold text-slate-500">Optional Backdated Received Time</label>
+                    <input
+                      type="datetime-local"
+                      value={backdateDate}
+                      onChange={(e) => setBackdateDate(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[10px] font-bold text-slate-500">Mandatory Reason if Backdated &gt; 24h</label>
+                    <input
+                      type="text"
+                      value={backdateReason}
+                      onChange={(e) => setBackdateReason(e.target.value)}
+                      placeholder="Reason for backdated entry"
+                      className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5"
+                    />
+                  </div>
+                </div>
+
+                <button type="submit" className="w-full rounded-2xl bg-[#0B4C8C] py-3 font-bold text-white hover:bg-[#166EB4]">
+                  Confirm Receipt, Allocate Atomically &amp; Auto-Send WhatsApp
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* DONORS DIRECTORY */}
+          {activeTab === 'donors' && (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="h-fit rounded-3xl border border-slate-200 bg-white p-6 lg:col-span-4 shadow-sm">
+                <h3 className="mb-3 flex items-center gap-1.5 text-sm font-extrabold">
+                  <Plus className="h-4 w-4 text-[#0B4C8C]" /> Register New Donor
+                </h3>
+                <form onSubmit={handleCreateDonor} className="space-y-3 text-xs">
+                  <input required value={newDonorName} onChange={(e) => setNewDonorName(e.target.value)} placeholder="Donor Full Name" className="w-full rounded-xl border border-slate-200 px-3 py-2" />
+                  <input required value={newDonorWhatsapp} onChange={(e) => setNewDonorWhatsapp(e.target.value)} placeholder="WhatsApp Number (+91...)" className="w-full rounded-xl border border-slate-200 px-3 py-2" />
+                  <input value={newDonorAddress} onChange={(e) => setNewDonorAddress(e.target.value)} placeholder="Place / Address" className="w-full rounded-xl border border-slate-200 px-3 py-2" />
+                  <input required type="number" min={10} value={newDonorMonthly} onChange={(e) => setNewDonorMonthly(e.target.value)} placeholder="Monthly Commitment (₹)" className="w-full rounded-xl border border-slate-200 px-3 py-2" />
+                  <button type="submit" className="w-full rounded-xl bg-[#0B4C8C] py-2.5 font-bold text-white">
+                    Create Donor &amp; 10 Monthly Dues
+                  </button>
+                </form>
               </div>
 
-              {allocMode === 'MANUAL' && selectedDonor && (
-                <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 space-y-2">
-                  <p className="font-bold text-[#0B4C8C]">Select Specific Months & Exact Allocation Amounts:</p>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                    {selectedDonor.dues.map((due) => (
-                      <div key={due.id} className="rounded-xl bg-white p-2 border border-slate-200">
-                        <span className="block font-bold">{due.month_name}</span>
-                        <span className="text-[10px] text-slate-500">Bal: ₹{(due.balance_amount_paise / 100).toFixed(0)}</span>
-                        <input
-                          type="number"
-                          min={0}
-                          max={due.balance_amount_paise / 100}
-                          disabled={due.balance_amount_paise === 0}
-                          value={manualAmounts[due.id] || ''}
-                          onChange={(e) => setManualAmounts({ ...manualAmounts, [due.id]: e.target.value })}
-                          placeholder="0"
-                          className="mt-1 w-full rounded border border-slate-200 px-1.5 py-1 text-xs"
-                        />
+              <div className="space-y-4 lg:col-span-8">
+                <div className="relative">
+                  <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                  <input
+                    value={donorSearch}
+                    onChange={(e) => setDonorSearch(e.target.value)}
+                    placeholder="Search donors by name, donor code, or WhatsApp..."
+                    className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-xs shadow-sm"
+                  />
+                </div>
+                {filteredDonors.map((d) => (
+                  <div key={d.id} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                      <div>
+                        <span className="font-mono text-[10px] font-bold text-[#0B4C8C]">{d.donor_code}</span>
+                        <h4 className="text-sm font-extrabold">{d.name}</h4>
+                        <p className="text-[11px] text-slate-500">
+                          WhatsApp: {d.whatsapp} • Commitment: ₹{(d.monthly_commitment_paise / 100).toFixed(0)}/mo
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3 text-right text-xs">
+                        <div>
+                          <span className="block font-bold text-emerald-600">Paid: ₹{(d.total_paid_paise / 100).toFixed(0)}</span>
+                          <span className="block font-bold text-amber-600">Due: ₹{(d.outstanding_dues_paise / 100).toFixed(0)}</span>
+                          {d.unallocated_credit_paise > 0 && (
+                            <span className="block font-bold text-[#0B4C8C]">Credit: ₹{(d.unallocated_credit_paise / 100).toFixed(0)}</span>
+                          )}
+                        </div>
+                        <button
+                          onClick={() => handleQuickWhatsApp(d.whatsapp, d.id)}
+                          className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 text-[11px] font-bold text-white hover:bg-emerald-700"
+                        >
+                          <Send className="h-3 w-3" /> Remind WA
+                        </button>
+                      </div>
+                    </div>
+                    <div className="mt-3 grid grid-cols-5 gap-1.5 text-center text-[10px] sm:grid-cols-10">
+                      {d.dues.map((due) => (
+                        <div
+                          key={due.id}
+                          className={`rounded-lg p-1.5 font-bold ${
+                            due.status === 'PAID'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : due.status === 'PARTIAL'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          <div>{due.month_name.slice(0, 3)}</div>
+                          <div>₹{(due.balance_amount_paise / 100).toFixed(0)}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* VERIFY REQUESTS (3-STAGE CASH HANDOVERS + COMMITMENT REQUESTS) */}
+          {activeTab === 'verify' && (
+            <div className="space-y-6">
+              {commitmentRequests.length > 0 && (
+                <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <h3 className="mb-3 text-sm font-extrabold">Donor Monthly Commitment Change Requests</h3>
+                  <div className="space-y-2 text-xs">
+                    {commitmentRequests.map((cr) => (
+                      <div key={String(cr.id)} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50 p-3">
+                        <div>
+                          <span className="font-bold">{String(cr.donor_name)}</span> ({String(cr.donor_code)}) •{' '}
+                          <span>Requested: ₹{(Number(cr.requested_amount_paise) / 100).toFixed(0)}/mo from Month {String(cr.effective_from_month)}</span>
+                          <p className="text-[11px] text-slate-500">Reason: {String(cr.reason || '')}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {cr.status === 'PENDING' && role === 'PROJECT_ADMIN' ? (
+                            <>
+                              <button
+                                onClick={() => handleReviewCommitment(String(cr.id), true)}
+                                className="rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                onClick={() => handleReviewCommitment(String(cr.id), false)}
+                                className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 font-bold text-rose-600"
+                              >
+                                Reject
+                              </button>
+                            </>
+                          ) : (
+                            <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold border border-slate-200">
+                              {String(cr.status)}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
                 </div>
               )}
 
-              <div className="grid grid-cols-1 gap-3 rounded-2xl bg-slate-50 p-3 sm:grid-cols-2 dark:bg-slate-800">
-                <div>
-                  <label className="mb-1 block text-[10px] font-bold text-slate-500">Optional Backdated Received Time</label>
-                  <input
-                    type="datetime-local"
-                    value={backdateDate}
-                    onChange={(e) => setBackdateDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[10px] font-bold text-slate-500">Mandatory Reason if Backdated &gt; 24h</label>
-                  <input
-                    type="text"
-                    value={backdateReason}
-                    onChange={(e) => setBackdateReason(e.target.value)}
-                    placeholder="Reason for backdated entry"
-                    className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5"
-                  />
-                </div>
-              </div>
-
-              <button type="submit" className="w-full rounded-2xl bg-[#0B4C8C] py-3 font-bold text-white hover:bg-[#166EB4]">
-                Confirm Receipt & Allocate Atomically
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* TAB 3: DONORS & 10-MONTH ISOLATED DUES */}
-        {activeTab === 'donors' && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 lg:col-span-4 dark:border-slate-800 dark:bg-slate-900">
-              <h3 className="mb-3 flex items-center gap-1.5 text-sm font-extrabold">
-                <Plus className="h-4 w-4 text-[#0B4C8C]" /> Register New Donor
-              </h3>
-              <form onSubmit={handleCreateDonor} className="space-y-3 text-xs">
-                <input required value={newDonorName} onChange={(e) => setNewDonorName(e.target.value)} placeholder="Donor Full Name" className="w-full rounded-xl border border-slate-200 px-3 py-2" />
-                <input required value={newDonorWhatsapp} onChange={(e) => setNewDonorWhatsapp(e.target.value)} placeholder="WhatsApp Number (+91...)" className="w-full rounded-xl border border-slate-200 px-3 py-2" />
-                <input value={newDonorAddress} onChange={(e) => setNewDonorAddress(e.target.value)} placeholder="Place / Address" className="w-full rounded-xl border border-slate-200 px-3 py-2" />
-                <input required type="number" min={10} value={newDonorMonthly} onChange={(e) => setNewDonorMonthly(e.target.value)} placeholder="Monthly Commitment (₹)" className="w-full rounded-xl border border-slate-200 px-3 py-2" />
-                <button type="submit" className="w-full rounded-xl bg-[#0B4C8C] py-2.5 font-bold text-white">
-                  Create Donor & 10 Monthly Dues
-                </button>
-              </form>
-            </div>
-
-            <div className="space-y-4 lg:col-span-8">
-              {donors.map((d) => (
-                <div key={d.id} className="rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                    <div>
-                      <span className="font-mono text-[10px] font-bold text-[#0B4C8C]">{d.donor_code}</span>
-                      <h4 className="text-sm font-extrabold">{d.name}</h4>
-                      <p className="text-[11px] text-slate-500">WhatsApp: {d.whatsapp} • Commitment: ₹{(d.monthly_commitment_paise / 100).toFixed(0)}/mo</p>
-                    </div>
-                    <div className="text-right text-xs">
-                      <span className="block font-bold text-emerald-600">Paid: ₹{(d.total_paid_paise / 100).toFixed(0)}</span>
-                      <span className="block font-bold text-amber-600">Due: ₹{(d.outstanding_dues_paise / 100).toFixed(0)}</span>
-                      {d.unallocated_credit_paise > 0 && (
-                        <span className="block font-bold text-[#0B4C8C]">Credit: ₹{(d.unallocated_credit_paise / 100).toFixed(0)}</span>
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                {role === 'RECEIVER' && (
+                  <div className="rounded-3xl border border-slate-200 bg-white p-5 lg:col-span-5">
+                    <h3 className="mb-3 text-sm font-extrabold">Stage 1: Receiver Cash Handover</h3>
+                    <div className="space-y-2 text-xs">
+                      {handoverData.unsubmittedCashPayments.map((cp) => (
+                        <label key={String(cp.id)} className="flex items-center justify-between rounded-xl border border-slate-200 p-2.5">
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={selectedHoPayments.includes(String(cp.id))}
+                              onChange={(e) =>
+                                setSelectedHoPayments((prev) =>
+                                  e.target.checked ? [...prev, String(cp.id)] : prev.filter((x) => x !== String(cp.id))
+                                )
+                              }
+                            />
+                            <span>
+                              {String(cp.receipt_number)} ({String(cp.donor_name)})
+                            </span>
+                          </div>
+                          <span className="font-bold">₹{(Number(cp.total_amount_paise) / 100).toFixed(2)}</span>
+                        </label>
+                      ))}
+                      {handoverData.unsubmittedCashPayments.length === 0 && (
+                        <p className="text-slate-500">Zero unsubmitted cash receipts in hand.</p>
                       )}
+                      <button
+                        disabled={selectedHoPayments.length === 0}
+                        onClick={handleSubmitReceiverHandover}
+                        className="mt-2 w-full rounded-xl bg-[#0B4C8C] py-2.5 font-bold text-white disabled:opacity-50"
+                      >
+                        Submit Cash Handover to Class Leader
+                      </button>
                     </div>
                   </div>
-                  <div className="mt-3 grid grid-cols-5 gap-1.5 sm:grid-cols-10 text-center text-[10px]">
-                    {d.dues.map((due) => (
-                      <div
-                        key={due.id}
-                        className={`rounded-lg p-1.5 font-bold ${
-                          due.status === 'PAID'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : due.status === 'PARTIAL'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        <div>{due.month_name.slice(0, 3)}</div>
-                        <div>₹{(due.balance_amount_paise / 100).toFixed(0)}</div>
+                )}
+
+                <div className={`rounded-3xl border border-slate-200 bg-white p-6 shadow-sm ${role === 'RECEIVER' ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
+                  <h3 className="mb-4 text-sm font-extrabold">3-Stage Cash Handover Verification Ledger</h3>
+                  <div className="space-y-3 text-xs">
+                    {handoverData.handovers.map((h) => (
+                      <div key={String(h.id)} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <span className="font-mono font-bold text-[#0B4C8C]">{String(h.handover_number)}</span> •{' '}
+                            <strong>{String(h.receiver_name)}</strong> ({String(h.class_code)})
+                            <p className="text-[11px] text-slate-500">
+                              Submitted: ₹{(Number(h.submitted_amount_paise) / 100).toFixed(2)} at {(h.submittedAtIst as { full: string })?.full}
+                            </p>
+                          </div>
+                          <span className="rounded-full border border-slate-200 bg-white px-3 py-1 font-bold text-slate-700">
+                            {String(h.stage)}
+                          </span>
+                        </div>
+
+                        {h.stage === 'RECEIVER_SUBMITTED' && ['CLASS_LEADER', 'PROJECT_ADMIN'].includes(role) && (
+                          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+                            <input
+                              type="number"
+                              placeholder="Counted ₹"
+                              value={verifyHoId === String(h.id) ? verifyCountedInr : ''}
+                              onChange={(e) => {
+                                setVerifyHoId(String(h.id));
+                                setVerifyCountedInr(e.target.value);
+                              }}
+                              className="w-28 rounded-lg border border-slate-300 px-2 py-1"
+                            />
+                            <input
+                              type="text"
+                              placeholder="Audit remarks (mandatory if discrepancy)"
+                              value={verifyHoId === String(h.id) ? verifyRemarks : ''}
+                              onChange={(e) => {
+                                setVerifyHoId(String(h.id));
+                                setVerifyRemarks(e.target.value);
+                              }}
+                              className="flex-1 rounded-lg border border-slate-300 px-2 py-1"
+                            />
+                            <button onClick={() => handleVerifyLeaderHandover(true)} className="rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white">
+                              Verify Physical Cash
+                            </button>
+                          </div>
+                        )}
+
+                        {h.stage === 'LEADER_VERIFIED' && role === 'PROJECT_ADMIN' && (
+                          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+                            <input
+                              type="text"
+                              value={depositBankRef}
+                              onChange={(e) => setDepositBankRef(e.target.value)}
+                              placeholder="Bank Ref"
+                              className="rounded-lg border border-slate-300 px-2 py-1"
+                            />
+                            <input
+                              type="text"
+                              value={depositSlipNo}
+                              onChange={(e) => setDepositSlipNo(e.target.value)}
+                              placeholder="Deposit Slip No"
+                              className="rounded-lg border border-slate-300 px-2 py-1"
+                            />
+                            <button onClick={() => handleAdminDeposit(String(h.id))} className="rounded-lg bg-[#0B4C8C] px-3 py-1.5 font-bold text-white">
+                              Confirm Stage 3 Bank Deposit
+                            </button>
+                          </div>
+                        )}
                       </div>
                     ))}
+                    {handoverData.handovers.length === 0 && <p className="text-slate-400">No cash handovers awaiting verification.</p>}
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* TAB 4: 3-STAGE CASH HANDOVER */}
-        {activeTab === 'handovers' && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {role === 'RECEIVER' && (
-              <div className="rounded-3xl border border-slate-200 bg-white p-5 lg:col-span-5">
-                <h3 className="mb-3 text-sm font-extrabold">Stage 1: Receiver Cash Handover</h3>
-                <div className="space-y-2 text-xs">
-                  {handoverData.unsubmittedCashPayments.map((cp) => (
-                    <label key={String(cp.id)} className="flex items-center justify-between rounded-xl border border-slate-200 p-2.5">
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={selectedHoPayments.includes(String(cp.id))}
-                          onChange={(e) =>
-                            setSelectedHoPayments((prev) =>
-                              e.target.checked ? [...prev, String(cp.id)] : prev.filter((x) => x !== String(cp.id))
-                            )
-                          }
-                        />
-                        <span>{String(cp.receipt_number)} ({String(cp.donor_name)})</span>
-                      </div>
-                      <span className="font-bold">₹{(Number(cp.total_amount_paise) / 100).toFixed(2)}</span>
-                    </label>
-                  ))}
-                  {handoverData.unsubmittedCashPayments.length === 0 && (
-                    <p className="text-slate-500">Zero unsubmitted cash receipts in hand.</p>
-                  )}
-                  <button
-                    disabled={selectedHoPayments.length === 0}
-                    onClick={handleSubmitReceiverHandover}
-                    className="mt-2 w-full rounded-xl bg-[#0B4C8C] py-2.5 font-bold text-white disabled:opacity-50"
-                  >
-                    Submit Cash Handover to Class Leader
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <div className={`rounded-3xl border border-slate-200 bg-white p-6 ${role === 'RECEIVER' ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
-              <h3 className="mb-4 text-sm font-extrabold">3-Stage Handover Audit Ledger</h3>
-              <div className="space-y-3 text-xs">
-                {handoverData.handovers.map((h) => (
-                  <div key={String(h.id)} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <span className="font-mono font-bold text-[#0B4C8C]">{String(h.handover_number)}</span> •{' '}
-                        <strong>{String(h.receiver_name)}</strong> ({String(h.class_code)})
-                        <p className="text-[11px] text-slate-500">
-                          Submitted: ₹{(Number(h.submitted_amount_paise) / 100).toFixed(2)} at {(h.submittedAtIst as { full: string })?.full}
-                        </p>
-                      </div>
-                      <span className="rounded-full bg-white px-3 py-1 font-bold text-slate-700 border border-slate-200">
-                        {String(h.stage)}
-                      </span>
-                    </div>
-
-                    {h.stage === 'RECEIVER_SUBMITTED' && ['CLASS_LEADER', 'PROJECT_ADMIN'].includes(role) && (
-                      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
-                        <input
-                          type="number"
-                          placeholder="Counted ₹"
-                          value={verifyHoId === String(h.id) ? verifyCountedInr : ''}
-                          onChange={(e) => {
-                            setVerifyHoId(String(h.id));
-                            setVerifyCountedInr(e.target.value);
-                          }}
-                          className="w-28 rounded-lg border border-slate-300 px-2 py-1"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Audit remarks (mandatory if discrepancy)"
-                          value={verifyHoId === String(h.id) ? verifyRemarks : ''}
-                          onChange={(e) => {
-                            setVerifyHoId(String(h.id));
-                            setVerifyRemarks(e.target.value);
-                          }}
-                          className="flex-1 rounded-lg border border-slate-300 px-2 py-1"
-                        />
-                        <button
-                          onClick={() => handleVerifyLeaderHandover(true)}
-                          className="rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white"
-                        >
-                          Verify Physical Cash
-                        </button>
-                      </div>
-                    )}
-
-                    {h.stage === 'LEADER_VERIFIED' && role === 'PROJECT_ADMIN' && (
-                      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
-                        <input
-                          type="text"
-                          value={depositBankRef}
-                          onChange={(e) => setDepositBankRef(e.target.value)}
-                          placeholder="Bank Ref"
-                          className="rounded-lg border border-slate-300 px-2 py-1"
-                        />
-                        <input
-                          type="text"
-                          value={depositSlipNo}
-                          onChange={(e) => setDepositSlipNo(e.target.value)}
-                          placeholder="Deposit Slip No"
-                          className="rounded-lg border border-slate-300 px-2 py-1"
-                        />
-                        <button
-                          onClick={() => handleAdminDeposit(String(h.id))}
-                          className="rounded-lg bg-[#0B4C8C] px-3 py-1.5 font-bold text-white"
-                        >
-                          Confirm Stage 3 Bank Deposit
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ))}
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* TAB 5: CASHFREE GATEWAY */}
-        {activeTab === 'cashfree' && (
-          <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 space-y-4">
-            <h2 className="text-base font-extrabold">Cashfree Payment Gateway (Sandbox First)</h2>
-            <p className="text-xs text-slate-600">
-              All Cashfree orders are generated strictly on the backend using server-side credentials. Online contributions are NEVER marked paid from redirect URLs—confirmation occurs exclusively via HMAC-SHA256 verified webhooks or Cashfree server verification.
-            </p>
-            <button
-              onClick={() => handleCreateCashfreeOrder(selectedDonorId, Number(payAmountInr || 500))}
-              className="rounded-xl bg-[#0B4C8C] px-5 py-2.5 text-xs font-bold text-white"
-            >
-              Create Test Cashfree Order (₹{payAmountInr || 500})
-            </button>
-            {cfOrderResult && (
-              <pre className="overflow-x-auto rounded-2xl bg-slate-900 p-4 text-[11px] text-emerald-300">
-                {JSON.stringify(cfOrderResult, null, 2)}
-              </pre>
-            )}
-          </div>
-        )}
-
-        {/* TAB 6: WHATSAPP AUTOMATION */}
-        {activeTab === 'whatsapp' && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <form onSubmit={handleSendWhatsApp} className="rounded-3xl border border-slate-200 bg-white p-6 space-y-3 text-xs lg:col-span-5">
-              <h3 className="text-sm font-extrabold">Server-Side WhatsApp Dispatch</h3>
-              <p className="text-[11px] text-slate-500">Tokens remain strictly on the server and are never exposed to client JS.</p>
-              <input
-                required
-                value={waPhone}
-                onChange={(e) => setWaPhone(e.target.value)}
-                placeholder="Recipient Phone (+91...)"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2"
-              />
-              <select
-                value={waTemplate}
-                onChange={(e) => setWaTemplate(e.target.value as typeof waTemplate)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2"
+          {/* CASHFREE GATEWAY */}
+          {activeTab === 'cashfree' && (
+            <div className="mx-auto max-w-2xl space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-base font-extrabold">Cashfree Payment Gateway (Sandbox First)</h2>
+              <p className="text-xs text-slate-600">
+                All Cashfree orders are generated strictly on the backend using server-side credentials. Online contributions are NEVER marked paid from redirect URLs — confirmation occurs exclusively via HMAC-SHA256 verified webhooks or Cashfree server verification, which also triggers auto-WhatsApp receipts.
+              </p>
+              <button
+                onClick={() => handleCreateCashfreeOrder(selectedDonorId, Number(payAmountInr || 500))}
+                className="rounded-xl bg-[#0B4C8C] px-5 py-2.5 text-xs font-bold text-white"
               >
-                <option value="al_mahabah_awareness_ml">al_mahabah_awareness_ml (Malayalam)</option>
-                <option value="hello_world">hello_world (English)</option>
-              </select>
-              <button type="submit" className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 font-bold text-white">
-                <Send className="h-3.5 w-3.5" /> Dispatch Verified Template
+                Create Test Cashfree Order (₹{payAmountInr || 500})
               </button>
-            </form>
-
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 lg:col-span-7">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-extrabold">WhatsApp Dispatch Audit Log</h3>
-                <span className="text-[11px] text-slate-500">
-                  SENT = Accepted by Meta API • DELIVERED/FAILED requires Webhook subscription
-                </span>
-              </div>
-              <div className="space-y-2 text-xs">
-                {waLogs.map((w) => {
-                  const statusStr = String(w.status || 'QUEUED');
-                  const badgeStyle =
-                    statusStr === 'DELIVERED' || statusStr === 'READ'
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                      : statusStr === 'FAILED'
-                        ? 'border-rose-200 bg-rose-50 text-rose-700'
-                        : 'border-slate-200 bg-white text-slate-700';
-                  return (
-                    <div key={String(w.id)} className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
-                      <div className="min-w-0">
-                        <span className="font-bold">+{String(w.recipient_phone)}</span> •{' '}
-                        <span className="font-mono text-[10px]">{String(w.template_name)}</span>
-                        <span className="block text-[10px] text-slate-400">{(w.createdAtIst as { full: string })?.full}</span>
-                        {w.error_message ? (
-                          <span className="mt-1 block text-[11px] font-medium text-rose-600">{String(w.error_message)}</span>
-                        ) : null}
-                      </div>
-                      <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${badgeStyle}`}>
-                        {statusStr}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+              {cfOrderResult && (
+                <pre className="overflow-x-auto rounded-2xl bg-slate-900 p-4 text-[11px] text-emerald-300">
+                  {JSON.stringify(cfOrderResult, null, 2)}
+                </pre>
+              )}
             </div>
-          </div>
-        )}
-      </main>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

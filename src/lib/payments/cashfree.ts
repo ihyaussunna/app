@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { getDb, withTransaction, ensurePlatformSeeded } from '@/lib/db';
 import { recordDonationPaymentInTx } from '@/lib/mahabah/ledger';
 import { recordAuditLog } from '@/lib/audit';
+import { autoDispatchPaymentWhatsApp } from '@/lib/notifications/whatsapp';
 import { nowUtcIso } from '@/lib/time';
 
 export interface CashfreeConfig {
@@ -220,7 +221,7 @@ export async function processCashfreeWebhook(params: {
   const paymentStatus = String(paymentObj.payment_status || '');
   const eventId = String(parsed.event_id || '') || crypto.createHash('sha256').update(params.rawBody).digest('hex');
 
-  return withTransaction((db) => {
+  const webhookResult = withTransaction((db) => {
     // 1. Idempotency check
     const existingEvent = db
       .prepare('SELECT id FROM mahabah_payment_gateway_events WHERE event_id = ?')
@@ -286,6 +287,7 @@ export async function processCashfreeWebhook(params: {
         orderStatus: 'PAID',
         paymentId: recorded.paymentId,
         receiptNumber: recorded.receiptNumber,
+        donorId: String(orderRow.donor_id),
       };
     }
 
@@ -296,6 +298,15 @@ export async function processCashfreeWebhook(params: {
 
     return { status: 200, accepted: true, orderStatus: String(orderRow.status) };
   });
+
+  if (webhookResult.orderStatus === 'PAID' && webhookResult.paymentId && !webhookResult.duplicate && 'donorId' in webhookResult && webhookResult.donorId) {
+    await autoDispatchPaymentWhatsApp({
+      donorId: String(webhookResult.donorId),
+      paymentId: webhookResult.paymentId,
+    });
+  }
+
+  return webhookResult;
 }
 
 /**

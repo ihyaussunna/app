@@ -340,6 +340,17 @@ CREATE TABLE IF NOT EXISTS mahabah_whatsapp_messages (
   created_at_utc TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS mahabah_whatsapp_settings (
+  id TEXT PRIMARY KEY,
+  auto_send_on_payment INTEGER NOT NULL DEFAULT 1,
+  default_template TEXT NOT NULL DEFAULT 'al_mahabah_awareness_ml',
+  default_language TEXT NOT NULL DEFAULT 'ml',
+  reminder_day_1 INTEGER NOT NULL DEFAULT 1,
+  reminder_day_2 INTEGER NOT NULL DEFAULT 10,
+  auto_retry_failed INTEGER NOT NULL DEFAULT 0,
+  updated_at_utc TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS mahabah_expenses (
   id TEXT PRIMARY KEY,
   category TEXT NOT NULL,
