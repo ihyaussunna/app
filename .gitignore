@@ -6,7 +6,7 @@ out/
 .pnp.js
 
 # Local database & backups
-data/
+/data/
 *.db
 *.db-wal
 *.db-shm
