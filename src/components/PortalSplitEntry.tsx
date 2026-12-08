@@ -54,7 +54,26 @@ export default function PortalSplitEntry() {
           mfaCode: mfaRequired ? mfaCode : undefined,
         }),
       });
-      const data = await res.json();
+      const raw = await res.text();
+      let data: {
+        mfaRequired?: boolean;
+        error?: string;
+        user?: { globalRole?: string };
+        projects?: Array<{ slug: string }>;
+      } = {};
+      if (raw) {
+        try {
+          data = JSON.parse(raw);
+        } catch {
+          setError(
+            res.status >= 500
+              ? `Server is temporarily unavailable (HTTP ${res.status}). Please wait a few seconds and try again.`
+              : `Unexpected server response (HTTP ${res.status}). Please refresh and try again.`
+          );
+          setLoading(false);
+          return;
+        }
+      }
 
       if (res.status === 202 && data.mfaRequired) {
         setMfaRequired(true);
