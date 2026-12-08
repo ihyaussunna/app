@@ -1007,20 +1007,37 @@ export default function AlMahabahPortalPage() {
             </form>
 
             <div className="rounded-3xl border border-slate-200 bg-white p-6 lg:col-span-7">
-              <h3 className="mb-3 text-sm font-extrabold">WhatsApp Dispatch Audit Log</h3>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold">WhatsApp Dispatch Audit Log</h3>
+                <span className="text-[11px] text-slate-500">
+                  SENT = Accepted by Meta API • DELIVERED/FAILED requires Webhook subscription
+                </span>
+              </div>
               <div className="space-y-2 text-xs">
-                {waLogs.map((w) => (
-                  <div key={String(w.id)} className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 p-3">
-                    <div>
-                      <span className="font-bold">+{String(w.recipient_phone)}</span> •{' '}
-                      <span className="font-mono text-[10px]">{String(w.template_name)}</span>
-                      <span className="block text-[10px] text-slate-400">{(w.createdAtIst as { full: string })?.full}</span>
+                {waLogs.map((w) => {
+                  const statusStr = String(w.status || 'QUEUED');
+                  const badgeStyle =
+                    statusStr === 'DELIVERED' || statusStr === 'READ'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                      : statusStr === 'FAILED'
+                        ? 'border-rose-200 bg-rose-50 text-rose-700'
+                        : 'border-slate-200 bg-white text-slate-700';
+                  return (
+                    <div key={String(w.id)} className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
+                      <div className="min-w-0">
+                        <span className="font-bold">+{String(w.recipient_phone)}</span> •{' '}
+                        <span className="font-mono text-[10px]">{String(w.template_name)}</span>
+                        <span className="block text-[10px] text-slate-400">{(w.createdAtIst as { full: string })?.full}</span>
+                        {w.error_message ? (
+                          <span className="mt-1 block text-[11px] font-medium text-rose-600">{String(w.error_message)}</span>
+                        ) : null}
+                      </div>
+                      <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${badgeStyle}`}>
+                        {statusStr}
+                      </span>
                     </div>
-                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold border border-slate-200">
-                      {String(w.status)}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
