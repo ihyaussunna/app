@@ -172,7 +172,7 @@ export default function CentralPortalPage() {
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-[#0B1324]/95">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <img src="/uploads/markaz_logo.png" alt="Logo" className="h-9 w-9 rounded-xl border border-slate-100 bg-white p-1" />
+            <img src="/uploads/ihyaussunna_logo.png" alt="Ihyaussunna Logo" className="h-9 w-9 rounded-xl border border-slate-100 bg-white p-1 object-contain" />
             <div>
               <h1 className="text-sm font-extrabold text-teal-800 dark:text-emerald-400 sm:text-base">
                 IHYAUSSUNNA CENTRAL PORTAL

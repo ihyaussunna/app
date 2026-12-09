@@ -226,18 +226,7 @@ export default function PortalSplitEntry() {
           <div className="pointer-events-none absolute -right-6 -top-6 h-36 w-36 rounded-full border-[14px] border-emerald-300/10" />
           <div className="pointer-events-none absolute -bottom-20 -left-16 h-64 w-64 rounded-full bg-emerald-400/10 blur-2xl" />
 
-          <div className="relative z-10 flex items-center justify-between">
-            <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-[11px] font-semibold tracking-wide backdrop-blur-sm">
-              MARKAZ STUDENTS&apos; UNION
-            </span>
-            <img
-              src="/uploads/ihyaussunna_logo.png"
-              alt="Ihyaussunna Mark"
-              className="h-10 w-10 rounded-xl bg-white p-1.5 object-contain shadow-md"
-            />
-          </div>
-
-          <div className="relative z-10 my-10 space-y-3 text-center">
+          <div className="relative z-10 my-auto space-y-3 py-8 text-center">
             <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-3xl bg-white/95 p-3 shadow-2xl">
               <img src="/uploads/ihyaussunna_logo.png" alt="Ihyaussunna Emblem" className="h-full w-full object-contain" />
             </div>
