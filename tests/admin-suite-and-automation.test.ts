@@ -83,4 +83,17 @@ describe('AL MAHABAH Admin Suite & WhatsApp Automation', () => {
     expect(toSafeIso(new Date('invalid'), fb)).toBe(fb);
     expect(toSafeIso(null, fb)).toBe(fb);
   });
+
+  it('inserts legacy cash handovers with admin_remarks cleanly against live SQLite schema', () => {
+    const db = getDb();
+    db.prepare(`INSERT OR IGNORE INTO mahabah_receivers (id, user_id, class_id, reg_number, hn_number, is_verified, created_at_utc) VALUES ('rec-ho-test', 'usr-admin', 'cls-thq', '9999', '99', 1, '2026-12-09T00:00:00.000Z')`).run();
+    const res = db.prepare(`
+      INSERT OR IGNORE INTO mahabah_cash_handovers (
+        id, handover_number, receiver_id, class_id, stage, submitted_amount_paise,
+        leader_verified_amount_paise, admin_deposited_amount_paise, admin_remarks,
+        bank_account_ref, deposit_slip_no, submitted_at_utc, leader_verified_at_utc, admin_deposited_at_utc
+      ) VALUES ('ho-test-1', 'LGC-HO-TEST', 'rec-ho-test', 'cls-thq', 'ADMIN_DEPOSITED', 50000, 50000, 50000, 'Verified', 'LEGACY-PORTAL', 'SLIP-1', '2026-12-09T00:00:00.000Z', '2026-12-09T00:00:00.000Z', '2026-12-09T00:00:00.000Z')
+    `).run();
+    expect(Number(res.changes)).toBe(1);
+  });
 });

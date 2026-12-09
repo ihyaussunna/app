@@ -489,7 +489,7 @@ export async function syncFromLegacyMysql(actorUserId: string, override?: Legacy
       const insHo = db.prepare(`
         INSERT OR IGNORE INTO mahabah_cash_handovers (
           id, handover_number, receiver_id, class_id, stage, submitted_amount_paise,
-          leader_verified_amount_paise, admin_deposited_amount_paise, verification_remarks,
+          leader_verified_amount_paise, admin_deposited_amount_paise, admin_remarks,
           bank_account_ref, deposit_slip_no, submitted_at_utc, leader_verified_at_utc, admin_deposited_at_utc
         ) VALUES (?, ?, ?, ?, 'ADMIN_DEPOSITED', ?, ?, ?, ?, 'LEGACY-PORTAL', ?, ?, ?, ?)
       `);
