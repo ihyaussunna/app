@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getServerSession, hasProjectAccess, verifyCsrfRequest } from '@/lib/auth/session';
+import { getServerSession, hasProjectAccess, verifyCsrfRequest, getClientMetadata } from '@/lib/auth/session';
 import { getDb, ensurePlatformSeeded } from '@/lib/db';
 import { createCashfreeOrder } from '@/lib/payments/cashfree';
+import { checkRateLimit } from '@/lib/security/rate-limit';
 
 const createOrderSchema = z.object({
   donorId: z.string().optional(),
@@ -22,6 +23,12 @@ export async function POST(req: Request) {
   }
   const csrf = await verifyCsrfRequest(session);
   if (!csrf.ok) return NextResponse.json({ error: csrf.error }, { status: 403 });
+
+  const { ipAddress } = await getClientMetadata();
+  const rl = checkRateLimit(`cf_order:${session.userId}:${ipAddress}`, 15, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: 'Too many order requests. Please wait before retrying.' }, { status: 429 });
+  }
 
   const parsed = createOrderSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

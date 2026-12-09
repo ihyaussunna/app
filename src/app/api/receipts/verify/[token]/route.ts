@@ -1,11 +1,20 @@
 import { NextResponse } from 'next/server';
+import { headers } from 'next/headers';
 import { getDb, ensurePlatformSeeded } from '@/lib/db';
+import { checkRateLimit } from '@/lib/security/rate-limit';
 import { formatIST } from '@/lib/time';
 
 export async function GET(
   _req: Request,
   context: { params: Promise<{ token: string }> }
 ) {
+  const hdrs = await headers();
+  const ip = (hdrs.get('x-forwarded-for') || hdrs.get('x-real-ip') || 'unknown').split(',')[0].trim();
+  const rl = checkRateLimit(`verify_receipt:${ip}`, 30, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json({ valid: false, error: 'Too many verification checks. Please retry shortly.' }, { status: 429 });
+  }
+
   await ensurePlatformSeeded();
   const { token } = await context.params;
   const db = getDb();

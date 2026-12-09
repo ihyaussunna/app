@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, ArrowUpRight, AlertCircle, KeyRound } from 'lucide-react';
+import { PublicComplianceFooter } from '@/components/PublicComplianceShell';
 
 const PROJECT_HOME_LINKS = [
   {
@@ -199,7 +200,7 @@ export default function PortalSplitEntry() {
             </button>
           </form>
 
-          <div className="mt-7 text-center text-[11px] text-slate-400 space-y-1">
+          <div className="mt-7 text-center text-[11px] text-slate-400 space-y-2">
             <p>Secure login • Ihyaussunna Portal</p>
             <p>
               Need help? Contact your administrator •{' '}
@@ -207,6 +208,9 @@ export default function PortalSplitEntry() {
                 Verify Receipt
               </Link>
             </p>
+            <div className="pt-2 border-t border-slate-100">
+              <PublicComplianceFooter compact />
+            </div>
           </div>
         </div>
       </div>

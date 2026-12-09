@@ -1270,22 +1270,77 @@ export default function AlMahabahPortalPage() {
 
           {/* CASHFREE GATEWAY */}
           {activeTab === 'cashfree' && (
-            <div className="mx-auto max-w-2xl space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-base font-extrabold">Cashfree Payment Gateway (Sandbox First)</h2>
-              <p className="text-xs text-slate-600">
-                All Cashfree orders are generated strictly on the backend using server-side credentials. Online contributions are NEVER marked paid from redirect URLs — confirmation occurs exclusively via HMAC-SHA256 verified webhooks or Cashfree server verification, which also triggers auto-WhatsApp receipts.
-              </p>
-              <button
-                onClick={() => handleCreateCashfreeOrder(selectedDonorId, Number(payAmountInr || 500))}
-                className="rounded-xl bg-[#0B4C8C] px-5 py-2.5 text-xs font-bold text-white"
-              >
-                Create Test Cashfree Order (₹{payAmountInr || 500})
-              </button>
-              {cfOrderResult && (
-                <pre className="overflow-x-auto rounded-2xl bg-slate-900 p-4 text-[11px] text-emerald-300">
-                  {JSON.stringify(cfOrderResult, null, 2)}
-                </pre>
-              )}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-6">
+                <h2 className="text-base font-extrabold">Cashfree Payment Gateway (Sandbox &amp; Production)</h2>
+                <p className="text-xs text-slate-600">
+                  All Cashfree orders are generated strictly on the backend using server-side credentials. Online contributions are NEVER marked paid from redirect URLs — confirmation occurs exclusively via HMAC-SHA256 verified webhooks or Cashfree server verification, which also triggers auto-WhatsApp receipts.
+                </p>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <select
+                    value={selectedDonorId}
+                    onChange={(e) => setSelectedDonorId(e.target.value)}
+                    className="rounded-xl border border-slate-200 px-3 py-2"
+                  >
+                    {donors.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name} ({d.donor_code})
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="number"
+                    min={1}
+                    value={payAmountInr}
+                    onChange={(e) => setPayAmountInr(e.target.value)}
+                    placeholder="Amount (₹)"
+                    className="rounded-xl border border-slate-200 px-3 py-2 font-bold"
+                  />
+                </div>
+                <button
+                  disabled={!selectedDonorId}
+                  onClick={() => handleCreateCashfreeOrder(selectedDonorId, Number(payAmountInr || 500))}
+                  className="rounded-xl bg-[#0B4C8C] px-5 py-2.5 text-xs font-bold text-white disabled:opacity-50"
+                >
+                  Create Cashfree Order (₹{payAmountInr || 500})
+                </button>
+                {cfOrderResult && (
+                  <pre className="overflow-x-auto rounded-2xl bg-slate-900 p-4 text-[11px] text-emerald-300">
+                    {JSON.stringify(cfOrderResult, null, 2)}
+                  </pre>
+                )}
+              </div>
+
+              <div className="space-y-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-6 text-xs">
+                <h3 className="text-sm font-extrabold text-slate-900">Cashfree Merchant KYC &amp; Approval Checklist</h3>
+                <p className="text-slate-500">All mandatory public compliance pages are live on your domain for Cashfree onboarding verification:</p>
+                <ul className="space-y-2 text-[11px]">
+                  {[
+                    { label: 'About Us', href: '/about' },
+                    { label: 'Privacy Policy', href: '/privacy-policy' },
+                    { label: 'Terms & Conditions', href: '/terms' },
+                    { label: 'Refund & Cancellation Policy', href: '/refund-policy' },
+                    { label: 'Contact & Grievance Office', href: '/contact' },
+                  ].map((item) => (
+                    <li key={item.href} className="flex items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50/50 px-3 py-2">
+                      <span className="font-bold text-emerald-800">✅ {item.label}</span>
+                      <a href={item.href} target="_blank" rel="noreferrer" className="font-mono text-[#0B4C8C] underline">
+                        https://app.ihyaussunna.in{item.href}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1 text-[11px]">
+                  <p>
+                    <strong>Webhook URL (Cashfree v2023-08-01):</strong>{' '}
+                    <code>https://app.ihyaussunna.in/api/webhooks/cashfree</code>
+                  </p>
+                  <p>
+                    <strong>Env Variables Required for Live PG:</strong>{' '}
+                    <code>CASHFREE_ENV=production</code>, <code>CASHFREE_APP_ID</code>, <code>CASHFREE_SECRET_KEY</code>, <code>CASHFREE_WEBHOOK_SECRET</code>
+                  </p>
+                </div>
+              </div>
             </div>
           )}
         </main>
