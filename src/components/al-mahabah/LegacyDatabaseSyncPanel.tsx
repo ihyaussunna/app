@@ -83,16 +83,17 @@ export default function LegacyDatabaseSyncPanel({ csrfToken, onRefresh, onToast 
   };
 
   const summary = (status?.summary || {}) as Record<string, number>;
+  const inputClass =
+    'rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
 
   return (
     <div className="space-y-6">
-      {/* 1. Remove Demo Data Card */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-rose-200 bg-rose-50/60 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-rose-200 bg-rose-50/70 p-6 dark:border-rose-500/30 dark:bg-rose-500/10">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-extrabold text-rose-900">
-            <Trash2 className="h-5 w-5 text-rose-600" /> Remove Demo Amounts &amp; Sample Data
+          <h2 className="flex items-center gap-2 text-base font-extrabold text-rose-900 dark:text-rose-200">
+            <Trash2 className="h-5 w-5 text-rose-600 dark:text-rose-400" /> Remove Demo Amounts &amp; Sample Data
           </h2>
-          <p className="mt-1 text-xs text-rose-700">
+          <p className="mt-1 text-xs text-rose-700 dark:text-rose-300">
             Clears the ₹700 sample payment (`PAY-2026-0001`), demo donors (`Muhammed Shafi`, `Farook`), and placeholder student/leader test rows without affecting Super Admin or your real synced records.
           </p>
         </div>
@@ -105,108 +106,88 @@ export default function LegacyDatabaseSyncPanel({ csrfToken, onRefresh, onToast 
         </button>
       </div>
 
-      {/* 2. Read-Only Live Legacy MySQL Connection Card */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 space-y-4 lg:col-span-6 shadow-sm">
+        <div className="space-y-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#10192D] lg:col-span-6">
           <div className="flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
-              <Database className="h-5 w-5 text-[#0B4C8C]" /> Connect Live Mahabha MySQL (`u788415270_mahabha`)
+            <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white">
+              <Database className="h-5 w-5 text-teal-700 dark:text-emerald-400" /> Connect Live Mahabha MySQL
             </h3>
             {status?.connected ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Connected
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-700">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
                 <AlertTriangle className="h-3.5 w-3.5" /> Not Connected
               </span>
             )}
           </div>
 
-          <p className="text-xs text-slate-500">
-            Strictly <strong>read-only SELECT</strong> sync from your live <code>mahabha.ihyaussunna.in</code> database. Your existing PHP website and database stay 100% untouched. Leave fields blank if <code>LEGACY_DB_*</code> env vars are already set in Hostinger hPanel.
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Strictly <strong>read-only SELECT</strong> sync from your live <code>mahabha.ihyaussunna.in</code> database. Your existing PHP website and database stay 100% untouched. Leave fields blank if <code>LEGACY_DB_*</code> env vars are set in Hostinger hPanel.
           </p>
 
           <div className="grid grid-cols-2 gap-3 text-xs">
-            <input
-              value={host}
-              onChange={(e) => setHost(e.target.value)}
-              placeholder="MySQL Host (localhost on Hostinger)"
-              className="rounded-xl border border-slate-200 px-3 py-2"
-            />
-            <input
-              value={database}
-              onChange={(e) => setDatabase(e.target.value)}
-              placeholder="Database (u788415270_mahabha)"
-              className="rounded-xl border border-slate-200 px-3 py-2"
-            />
-            <input
-              value={user}
-              onChange={(e) => setUser(e.target.value)}
-              placeholder="MySQL Username (optional if in env)"
-              className="rounded-xl border border-slate-200 px-3 py-2"
-            />
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="MySQL Password (optional if in env)"
-              className="rounded-xl border border-slate-200 px-3 py-2"
-            />
+            <input value={host} onChange={(e) => setHost(e.target.value)} placeholder="MySQL Host (localhost)" className={inputClass} />
+            <input value={database} onChange={(e) => setDatabase(e.target.value)} placeholder="u788415270_mahabha" className={inputClass} />
+            <input value={user} onChange={(e) => setUser(e.target.value)} placeholder="MySQL User (optional)" className={inputClass} />
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="MySQL Password (optional)" className={inputClass} />
           </div>
 
           <div className="flex flex-wrap gap-2.5">
             <button
               onClick={() => handleTestOrSync('test_connection')}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
-              <Server className="h-3.5 w-3.5 text-[#0B4C8C]" /> Test Connection
+              <Server className="h-3.5 w-3.5 text-teal-700 dark:text-emerald-400" /> Test Connection
             </button>
             <button
               onClick={() => handleTestOrSync('sync_now')}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B4C8C] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#166EB4] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-teal-600 disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
               <RefreshCw className="h-3.5 w-3.5" /> Sync All Real Data Now
             </button>
           </div>
         </div>
 
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 space-y-4 lg:col-span-6 shadow-sm">
-          <h3 className="text-base font-extrabold text-slate-900">Source Database Telemetry</h3>
+        <div className="space-y-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#10192D] lg:col-span-6">
+          <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Source Database Telemetry</h3>
           {status?.connected ? (
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-2xl bg-slate-50 p-4 border border-slate-100">
+              <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/60">
                 <span className="text-[10px] font-bold text-slate-400">SOURCE TOTAL COLLECTION</span>
-                <p className="stat-number mt-1 text-xl font-bold text-emerald-700">
+                <p className="stat-number mt-1 text-xl font-bold text-emerald-700 dark:text-emerald-400">
                   ₹ {Number(summary.totalCollectionInr || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                 </p>
               </div>
-              <div className="rounded-2xl bg-slate-50 p-4 border border-slate-100">
+              <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/60">
                 <span className="text-[10px] font-bold text-slate-400">SOURCE STUDENT CAMPAIGNERS</span>
-                <p className="stat-number mt-1 text-xl font-bold text-[#0B4C8C]">
+                <p className="stat-number mt-1 text-xl font-bold text-teal-700 dark:text-teal-300">
                   {Number(summary.receiversCount || 0).toLocaleString('en-IN')}
                 </p>
               </div>
-              <div className="rounded-2xl bg-slate-50 p-4 border border-slate-100">
+              <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/60">
                 <span className="text-[10px] font-bold text-slate-400">SOURCE DONATIONS / ENTRIES</span>
-                <p className="stat-number mt-1 text-xl font-bold text-slate-900">
+                <p className="stat-number mt-1 text-xl font-bold text-slate-900 dark:text-white">
                   {Number(summary.donationsCount || 0).toLocaleString('en-IN')}
                 </p>
               </div>
-              <div className="rounded-2xl bg-slate-50 p-4 border border-slate-100">
+              <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/60">
                 <span className="text-[10px] font-bold text-slate-400">CLASS HANDOVERS</span>
-                <p className="stat-number mt-1 text-xl font-bold text-slate-900">
+                <p className="stat-number mt-1 text-xl font-bold text-slate-900 dark:text-white">
                   {Number(summary.classHandoversCount || 0).toLocaleString('en-IN')}
                 </p>
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 text-xs text-slate-600 space-y-2">
-              <p className="font-bold text-slate-800">{String(status?.error || 'Add LEGACY_DB_USER & LEGACY_DB_PASSWORD in Hostinger Environment Variables to connect.')}</p>
+            <div className="space-y-2 rounded-2xl border border-slate-100 bg-slate-50 p-4 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
+              <p className="font-bold text-slate-800 dark:text-white">
+                {String(status?.error || 'Add LEGACY_DB_USER & LEGACY_DB_PASSWORD in Hostinger Environment Variables to connect.')}
+              </p>
               <p>On Hostinger hPanel for <code>app.ihyaussunna.in</code>, set:</p>
-              <ul className="list-disc pl-4 font-mono text-[11px] text-slate-700 space-y-1">
+              <ul className="list-disc space-y-1 pl-4 font-mono text-[11px]">
                 <li>LEGACY_DB_HOST=localhost</li>
                 <li>LEGACY_DB_NAME=u788415270_mahabha</li>
                 <li>LEGACY_DB_USER=u788415270_mahabhauser</li>

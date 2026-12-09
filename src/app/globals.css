@@ -3,9 +3,10 @@
 @tailwind utilities;
 
 :root {
-  --brand-navy: #0b4c8c;
-  --brand-cerulean: #166eb4;
-  --brand-azure: #48aee0;
+  --brand-primary: #0f766e;
+  --brand-accent: #10b981;
+  --brand-midnight: #091428;
+  --brand-gold: #d97706;
 }
 
 body {
@@ -32,6 +33,22 @@ h4,
 .font-malayalam {
   font-family: var(--font-malayalam), 'Noto Sans Malayalam', system-ui, sans-serif;
   line-height: 1.7;
+}
+
+/* Crisp custom scrollbars for sidebar and data tables */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(71, 85, 105, 0.55);
 }
 
 @media print {

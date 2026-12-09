@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter, Plus_Jakarta_Sans, Space_Grotesk, Noto_Sans_Malayalam } from 'next/font/google';
+import { ThemeProvider } from '@/components/ThemeProvider';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
@@ -24,11 +25,25 @@ export const metadata: Metadata = {
   manifest: '/manifest.json',
 };
 
+const themeInitScript = `
+(function(){
+  try {
+    var t = localStorage.getItem('ihya_theme');
+    if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.classList.add('dark');
+    }
+  } catch(e) {}
+})();
+`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${jakarta.variable} ${spaceGrotesk.variable} ${malayalam.variable}`}>
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
-        {children}
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${jakarta.variable} ${spaceGrotesk.variable} ${malayalam.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="min-h-screen bg-[#F4F7FA] text-slate-900 antialiased transition-colors duration-200 dark:bg-[#080E1A] dark:text-slate-100">
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );

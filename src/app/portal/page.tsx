@@ -11,11 +11,10 @@ import {
   Activity,
   KeyRound,
   Plus,
-  Moon,
-  Sun,
   ArrowRight,
   Lock,
 } from 'lucide-react';
+import { ThemeToggle } from '@/components/ThemeProvider';
 
 interface SessionData {
   authenticated: boolean;
@@ -45,7 +44,6 @@ export default function CentralPortalPage() {
     recentAudit: Array<Record<string, unknown>>;
   } | null>(null);
   const [users, setUsers] = useState<Array<Record<string, unknown>>>([]);
-  const [darkMode, setDarkMode] = useState(false);
   const [toast, setToast] = useState('');
 
   // MFA Setup State
@@ -87,12 +85,6 @@ export default function CentralPortalPage() {
   useEffect(() => {
     loadData();
   }, []);
-
-  const toggleTheme = () => {
-    const next = !darkMode;
-    setDarkMode(next);
-    document.documentElement.classList.toggle('dark', next);
-  };
 
   const handleLogout = async (allDevices = false) => {
     await fetch('/api/auth/logout', {
@@ -175,39 +167,33 @@ export default function CentralPortalPage() {
   const isSuperAdmin = session.user?.globalRole === 'SUPER_ADMIN';
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="min-h-screen bg-[#F4F7FA] text-slate-900 dark:bg-[#080E1A] dark:text-slate-100">
       {/* TOP BAR */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-[#0B1324]/95">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
             <img src="/uploads/markaz_logo.png" alt="Logo" className="h-9 w-9 rounded-xl border border-slate-100 bg-white p-1" />
             <div>
-              <h1 className="text-sm font-extrabold text-[#0B4C8C] dark:text-[#48AEE0] sm:text-base">
+              <h1 className="text-sm font-extrabold text-teal-800 dark:text-emerald-400 sm:text-base">
                 IHYAUSSUNNA CENTRAL PORTAL
               </h1>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Signed in as <strong>{session.user?.name}</strong> ({session.user?.globalRole})
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              onClick={toggleTheme}
-              title="Toggle Theme"
-              className="rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:text-[#0B4C8C] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-            >
-              {darkMode ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
-            </button>
+            <ThemeToggle />
             <button
               onClick={() => handleLogout(true)}
-              className="hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 sm:inline-flex"
+              className="hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300 sm:inline-flex"
             >
               Logout All Devices
             </button>
             <button
               onClick={() => handleLogout(false)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800 dark:bg-slate-700"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-teal-600 dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
               <LogOut className="h-3.5 w-3.5" /> Logout
             </button>
