@@ -75,21 +75,35 @@ function parseMonthIndexes(raw: string): number[] {
 export async function purgeDemoData(actorUserId: string) {
   await ensurePlatformSeeded();
   return withTransaction((db) => {
+    const demoUsers = ['usr-leader-thq', 'usr-rec-jazool', 'usr-donor-shafi', 'usr-quaf-only'];
+    const demoDonors = ['dnr-shafi', 'dnr-farook'];
+
+    db.prepare(`UPDATE mahabah_cashfree_orders SET created_payment_id = NULL WHERE created_payment_id = 'pay-seed-001'`).run();
+    db.prepare(`DELETE FROM mahabah_cashfree_orders WHERE donor_id IN ('dnr-shafi', 'dnr-farook')`).run();
     const demoPay = db.prepare(`DELETE FROM mahabah_payment_allocations WHERE payment_id = 'pay-seed-001'`).run();
     db.prepare(`DELETE FROM mahabah_receipts WHERE id = 'rcp-seed-001' OR payment_id = 'pay-seed-001'`).run();
     db.prepare(`DELETE FROM mahabah_whatsapp_messages WHERE donor_id IN ('dnr-shafi', 'dnr-farook') OR payment_id = 'pay-seed-001'`).run();
     db.prepare(`DELETE FROM mahabah_cash_handover_items WHERE payment_id = 'pay-seed-001'`).run();
+    db.prepare(`DELETE FROM mahabah_cash_handovers WHERE receiver_id = 'rec-thq-1'`).run();
     db.prepare(`DELETE FROM mahabah_unallocated_credit_ledger WHERE donor_id IN ('dnr-shafi', 'dnr-farook')`).run();
-    const delPays = db.prepare(`DELETE FROM mahabah_payments WHERE id = 'pay-seed-001'`).run();
+    const delPays = db.prepare(`DELETE FROM mahabah_payments WHERE id = 'pay-seed-001' OR donor_id IN ('dnr-shafi', 'dnr-farook')`).run();
+    db.prepare(`UPDATE mahabah_payments SET recorded_by_user_id = NULL WHERE recorded_by_user_id IN ('usr-leader-thq', 'usr-rec-jazool', 'usr-donor-shafi', 'usr-quaf-only')`).run();
+    db.prepare(`UPDATE mahabah_payments SET receiver_id = NULL WHERE receiver_id = 'rec-thq-1'`).run();
     db.prepare(`DELETE FROM mahabah_monthly_dues WHERE donor_id IN ('dnr-shafi', 'dnr-farook')`).run();
     db.prepare(`DELETE FROM mahabah_commitments WHERE donor_id IN ('dnr-shafi', 'dnr-farook')`).run();
     db.prepare(`DELETE FROM mahabah_commitment_requests WHERE donor_id IN ('dnr-shafi', 'dnr-farook')`).run();
+    db.prepare(`UPDATE mahabah_commitment_requests SET reviewed_by_user_id = NULL WHERE reviewed_by_user_id IN ('usr-leader-thq', 'usr-rec-jazool', 'usr-donor-shafi', 'usr-quaf-only')`).run();
+    db.prepare(`UPDATE mahabah_donors SET assigned_receiver_id = NULL WHERE assigned_receiver_id = 'rec-thq-1'`).run();
     const delDonors = db.prepare(`DELETE FROM mahabah_donors WHERE id IN ('dnr-shafi', 'dnr-farook')`).run();
     db.prepare(`DELETE FROM mahabah_receivers WHERE id = 'rec-thq-1'`).run();
     db.prepare(`UPDATE mahabah_classes SET leader_user_id = NULL WHERE leader_user_id = 'usr-leader-thq'`).run();
-    db.prepare(`DELETE FROM user_project_access WHERE user_id IN ('usr-leader-thq', 'usr-rec-jazool', 'usr-donor-shafi', 'usr-quaf-only')`).run();
-    db.prepare(`DELETE FROM sessions WHERE user_id IN ('usr-leader-thq', 'usr-rec-jazool', 'usr-donor-shafi', 'usr-quaf-only')`).run();
-    db.prepare(`DELETE FROM users WHERE id IN ('usr-leader-thq', 'usr-rec-jazool', 'usr-donor-shafi', 'usr-quaf-only')`).run();
+    db.prepare(`UPDATE audit_logs SET user_id = NULL WHERE user_id IN (${demoUsers.map(() => '?').join(',')})`).run(...demoUsers);
+    db.prepare(`DELETE FROM notifications WHERE user_id IN (${demoUsers.map(() => '?').join(',')})`).run(...demoUsers);
+    db.prepare(`DELETE FROM password_reset_tokens WHERE user_id IN (${demoUsers.map(() => '?').join(',')})`).run(...demoUsers);
+    db.prepare(`DELETE FROM user_project_access WHERE user_id IN (${demoUsers.map(() => '?').join(',')})`).run(...demoUsers);
+    db.prepare(`DELETE FROM sessions WHERE user_id IN (${demoUsers.map(() => '?').join(',')})`).run(...demoUsers);
+    db.prepare(`DELETE FROM users WHERE id IN (${demoUsers.map(() => '?').join(',')})`).run(...demoUsers);
+    void demoDonors;
 
     recordAuditLog(db, {
       userId: actorUserId,
