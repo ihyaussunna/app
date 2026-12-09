@@ -18,8 +18,10 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ['var(--font-inter)', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],
-        malayalam: ['Noto Sans Malayalam', 'Manjari', 'system-ui', 'sans-serif'],
+        sans: ['Inter', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+        display: ['"Space Grotesk"', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+        heading: ['"Space Grotesk"', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+        malayalam: ['"Noto Sans Malayalam"', 'Manjari', 'system-ui', 'sans-serif'],
       },
     },
   },
