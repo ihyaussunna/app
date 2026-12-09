@@ -197,117 +197,113 @@ export async function ensurePlatformSeeded(): Promise<void> {
       );
     }
 
-    // 3. Seed Baseline Users & Project Access Assignments (if users table empty)
+    // 3. Seed Super Admin & Academic Year (and Demo records ONLY in test or SEED_DEMO_DATA=true)
     const userCnt = db.prepare('SELECT COUNT(*) as cnt FROM users').get() as { cnt: number };
+    const includeDemoData = process.env.VITEST === 'true' || process.env.SEED_DEMO_DATA === 'true';
     if (userCnt.cnt === 0) {
       const adminPass = await hashPasswordArgon2id(process.env.SEED_ADMIN_PASSWORD || 'MarkazAdmin@2026');
-      const leaderPass = await hashPasswordArgon2id('Leader@2026');
-      const receiverPass = await hashPasswordArgon2id('Receiver@2026');
-      const donorPass = await hashPasswordArgon2id('Donor@2026');
-      const quafPass = await hashPasswordArgon2id('QuafStaff@2026');
-
       const adminMfaSecret = generateTotpSecret();
 
       const insUser = db.prepare(`
         INSERT INTO users (id, name, username, email, phone, password_hash, global_role, mfa_enabled, mfa_secret_enc, is_active, created_at_utc, updated_at_utc)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
       `);
-
-      insUser.run('usr-admin', 'Union Central Admin', 'superadmin', 'admin@ihyaussunna.in', '917025168063', adminPass, 'SUPER_ADMIN', 0, encryptSecret(adminMfaSecret), now, now);
-      insUser.run('usr-leader-thq', 'THQ Class Leader', 'leader_thq', 'leader.thq@ihyaussunna.in', '919847000101', leaderPass, 'STAFF', 0, null, now, now);
-      insUser.run('usr-rec-jazool', 'Jazool Sayyid Hashim', 'thq_1', 'thq1@ihyaussunna.in', '919847000201', receiverPass, 'STAFF', 0, null, now, now);
-      insUser.run('usr-donor-shafi', 'Muhammed Shafi', 'donor_shafi', 'shafi@donor.local', '919447012345', donorPass, 'DONOR', 0, null, now, now);
-      insUser.run('usr-quaf-only', 'QUAF Coordinator', 'quaf_coord', 'quaf@ihyaussunna.in', '919847000301', quafPass, 'STAFF', 0, null, now, now);
-
       const insAccess = db.prepare(`
         INSERT INTO user_project_access (id, user_id, project_id, project_role, permissions_json, is_active, assigned_by, created_at_utc, updated_at_utc)
         VALUES (?, ?, ?, ?, ?, 1, 'usr-admin', ?, ?)
       `);
 
-      // Super Admin assigned to all 3 registered projects
+      insUser.run('usr-admin', 'Union Central Admin', 'superadmin', 'admin@ihyaussunna.in', '917025168063', adminPass, 'SUPER_ADMIN', 0, encryptSecret(adminMfaSecret), now, now);
       insAccess.run('upa-1', 'usr-admin', 'proj-al-mahabah', 'PROJECT_ADMIN', '["*"]', now, now);
       insAccess.run('upa-2', 'usr-admin', 'proj-quaf', 'PROJECT_ADMIN', '["*"]', now, now);
       insAccess.run('upa-3', 'usr-admin', 'proj-globeats', 'PROJECT_ADMIN', '["*"]', now, now);
 
-      // AL MAHABAH scoped staff & donor (zero access to QUAF or Globeats)
-      insAccess.run('upa-4', 'usr-leader-thq', 'proj-al-mahabah', 'CLASS_LEADER', '["class:read","handover:verify"]', now, now);
-      insAccess.run('upa-5', 'usr-rec-jazool', 'proj-al-mahabah', 'RECEIVER', '["donation:create","handover:submit"]', now, now);
-      insAccess.run('upa-6', 'usr-donor-shafi', 'proj-al-mahabah', 'DONOR', '["self:read","payment:create"]', now, now);
-
-      // QUAF-only user (STRICTLY blocked from AL MAHABAH and Globeats)
-      insAccess.run('upa-7', 'usr-quaf-only', 'proj-quaf', 'PROJECT_ADMIN', '["quaf:audit"]', now, now);
-
-      // 4. Seed Academic Year 2026-2027 (June - March) & Initial Classes
+      // 4. Seed Academic Year 2026-2027 (June - March)
       db.prepare(`
         INSERT INTO mahabah_academic_years (id, code, start_date, end_date, is_active, created_at_utc)
         VALUES ('ay-2026-2027', '2026-2027', '2026-06-01', '2027-03-31', 1, ?)
       `).run(now);
 
-      const insClass = db.prepare(`
-        INSERT INTO mahabah_classes (id, code, name, academic_year_id, leader_user_id, target_amount_paise, created_at_utc)
-        VALUES (?, ?, ?, 'ay-2026-2027', ?, ?, ?)
-      `);
-      insClass.run('cls-thq', 'THQ', 'Class THQ', 'usr-leader-thq', 25000000, now);
-      insClass.run('cls-nf3', 'NF3', 'Class NF3', null, 30000000, now);
-      insClass.run('cls-id3', 'ID3', 'Class ID3', null, 20000000, now);
+      if (includeDemoData) {
+        const leaderPass = await hashPasswordArgon2id('Leader@2026');
+        const receiverPass = await hashPasswordArgon2id('Receiver@2026');
+        const donorPass = await hashPasswordArgon2id('Donor@2026');
+        const quafPass = await hashPasswordArgon2id('QuafStaff@2026');
 
-      db.prepare(`
-        INSERT INTO mahabah_receivers (id, user_id, class_id, reg_number, hn_number, is_verified, verified_at_utc, legacy_receiver_id, created_at_utc)
-        VALUES ('rec-thq-1', 'usr-rec-jazool', 'cls-thq', '1600', '1', 1, ?, 1, ?)
-      `).run(now, now);
+        insUser.run('usr-leader-thq', 'THQ Class Leader', 'leader_thq', 'leader.thq@ihyaussunna.in', '919847000101', leaderPass, 'STAFF', 0, null, now, now);
+        insUser.run('usr-rec-jazool', 'Jazool Sayyid Hashim', 'thq_1', 'thq1@ihyaussunna.in', '919847000201', receiverPass, 'STAFF', 0, null, now, now);
+        insUser.run('usr-donor-shafi', 'Muhammed Shafi', 'donor_shafi', 'shafi@donor.local', '919447012345', donorPass, 'DONOR', 0, null, now, now);
+        insUser.run('usr-quaf-only', 'QUAF Coordinator', 'quaf_coord', 'quaf@ihyaussunna.in', '919847000301', quafPass, 'STAFF', 0, null, now, now);
 
-      // Seed Donors + Commitments + 10 Monthly Dues (June -> March)
-      const insDonor = db.prepare(`
-        INSERT INTO mahabah_donors (id, user_id, donor_code, name, phone, whatsapp, email, address, assigned_receiver_id, unallocated_credit_paise, is_active, created_at_utc, updated_at_utc)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?, ?)
-      `);
-      insDonor.run('dnr-shafi', 'usr-donor-shafi', 'DNR-2026-001', 'Muhammed Shafi', '9447012345', '919447012345', 'shafi@donor.local', 'Green Villa, Calicut', 'rec-thq-1', now, now);
-      insDonor.run('dnr-farook', null, 'DNR-2026-002', 'Farook Abdul Rahiman', '9847123456', '919847123456', null, 'Markaz Road, Karanthur', 'rec-thq-1', now, now);
+        insAccess.run('upa-4', 'usr-leader-thq', 'proj-al-mahabah', 'CLASS_LEADER', '["class:read","handover:verify"]', now, now);
+        insAccess.run('upa-5', 'usr-rec-jazool', 'proj-al-mahabah', 'RECEIVER', '["donation:create","handover:submit"]', now, now);
+        insAccess.run('upa-6', 'usr-donor-shafi', 'proj-al-mahabah', 'DONOR', '["self:read","payment:create"]', now, now);
+        insAccess.run('upa-7', 'usr-quaf-only', 'proj-quaf', 'PROJECT_ADMIN', '["quaf:audit"]', now, now);
 
-      const insCommit = db.prepare(`
-        INSERT INTO mahabah_commitments (id, donor_id, academic_year_id, monthly_amount_paise, effective_from_month, is_active, created_at_utc)
-        VALUES (?, ?, 'ay-2026-2027', ?, 1, 1, ?)
-      `);
-      insCommit.run('cmt-shafi', 'dnr-shafi', 50000, now);
-      insCommit.run('cmt-farook', 'dnr-farook', 20000, now);
+        const insClass = db.prepare(`
+          INSERT INTO mahabah_classes (id, code, name, academic_year_id, leader_user_id, target_amount_paise, created_at_utc)
+          VALUES (?, ?, ?, 'ay-2026-2027', ?, ?, ?)
+        `);
+        insClass.run('cls-thq', 'THQ', 'Class THQ', 'usr-leader-thq', 25000000, now);
+        insClass.run('cls-nf3', 'NF3', 'Class NF3', null, 30000000, now);
+        insClass.run('cls-id3', 'ID3', 'Class ID3', null, 20000000, now);
 
-      const insDue = db.prepare(`
-        INSERT INTO mahabah_monthly_dues (id, donor_id, academic_year_id, month_index, month_name, due_amount_paise, paid_amount_paise, balance_amount_paise, status, created_at_utc, updated_at_utc)
-        VALUES (?, ?, 'ay-2026-2027', ?, ?, ?, 0, ?, 'PENDING', ?, ?)
-      `);
+        db.prepare(`
+          INSERT INTO mahabah_receivers (id, user_id, class_id, reg_number, hn_number, is_verified, verified_at_utc, legacy_receiver_id, created_at_utc)
+          VALUES ('rec-thq-1', 'usr-rec-jazool', 'cls-thq', '1600', '1', 1, ?, 1, ?)
+        `).run(now, now);
 
-      for (const m of ACADEMIC_MONTHS) {
-        insDue.run(`due-shafi-${m.index}`, 'dnr-shafi', m.index, m.name, 50000, 50000, now, now);
-        insDue.run(`due-farook-${m.index}`, 'dnr-farook', m.index, m.name, 20000, 20000, now, now);
+        const insDonor = db.prepare(`
+          INSERT INTO mahabah_donors (id, user_id, donor_code, name, phone, whatsapp, email, address, assigned_receiver_id, unallocated_credit_paise, is_active, created_at_utc, updated_at_utc)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?, ?)
+        `);
+        insDonor.run('dnr-shafi', 'usr-donor-shafi', 'DNR-2026-001', 'Muhammed Shafi', '9447012345', '919447012345', 'shafi@donor.local', 'Green Villa, Calicut', 'rec-thq-1', now, now);
+        insDonor.run('dnr-farook', null, 'DNR-2026-002', 'Farook Abdul Rahiman', '9847123456', '919847123456', null, 'Markaz Road, Karanthur', 'rec-thq-1', now, now);
+
+        const insCommit = db.prepare(`
+          INSERT INTO mahabah_commitments (id, donor_id, academic_year_id, monthly_amount_paise, effective_from_month, is_active, created_at_utc)
+          VALUES (?, ?, 'ay-2026-2027', ?, 1, 1, ?)
+        `);
+        insCommit.run('cmt-shafi', 'dnr-shafi', 50000, now);
+        insCommit.run('cmt-farook', 'dnr-farook', 20000, now);
+
+        const insDue = db.prepare(`
+          INSERT INTO mahabah_monthly_dues (id, donor_id, academic_year_id, month_index, month_name, due_amount_paise, paid_amount_paise, balance_amount_paise, status, created_at_utc, updated_at_utc)
+          VALUES (?, ?, 'ay-2026-2027', ?, ?, ?, 0, ?, 'PENDING', ?, ?)
+        `);
+
+        for (const m of ACADEMIC_MONTHS) {
+          insDue.run(`due-shafi-${m.index}`, 'dnr-shafi', m.index, m.name, 50000, 50000, now, now);
+          insDue.run(`due-farook-${m.index}`, 'dnr-farook', m.index, m.name, 20000, 20000, now, now);
+        }
+
+        const initPayId = 'pay-seed-001';
+        db.prepare(`
+          INSERT INTO mahabah_payments (
+            id, payment_number, receipt_number, donor_id, academic_year_id, receiver_id, class_id,
+            total_amount_paise, allocated_amount_paise, unallocated_amount_paise, method, status,
+            allocation_mode, is_backdated, received_at_utc, recorded_at_utc, recorded_by_user_id
+          ) VALUES (?, 'PAY-2026-0001', 'MHB-2026-1001', 'dnr-shafi', 'ay-2026-2027', 'rec-thq-1', 'cls-thq', 70000, 70000, 0, 'CASH', 'COMPLETED', 'FIFO', 0, ?, ?, 'usr-rec-jazool')
+        `).run(initPayId, now, now);
+
+        db.prepare(`
+          INSERT INTO mahabah_payment_allocations (id, payment_id, monthly_due_id, allocated_amount_paise, allocation_mode, created_at_utc)
+          VALUES ('alloc-seed-1', ?, 'due-shafi-1', 50000, 'FIFO', ?), ('alloc-seed-2', ?, 'due-shafi-2', 20000, 'FIFO', ?)
+        `).run(initPayId, now, initPayId, now);
+
+        db.prepare(`UPDATE mahabah_monthly_dues SET paid_amount_paise = 50000, balance_amount_paise = 0, status = 'PAID', updated_at_utc = ? WHERE id = 'due-shafi-1'`).run(now);
+        db.prepare(`UPDATE mahabah_monthly_dues SET paid_amount_paise = 20000, balance_amount_paise = 30000, status = 'PARTIAL', updated_at_utc = ? WHERE id = 'due-shafi-2'`).run(now);
+
+        db.prepare(`
+          INSERT INTO mahabah_receipts (id, receipt_number, payment_id, verification_token, verification_hash, issued_at_utc)
+          VALUES ('rcp-seed-001', 'MHB-2026-1001', ?, ?, ?, ?)
+        `).run(
+          initPayId,
+          crypto.randomBytes(16).toString('hex'),
+          crypto.createHash('sha256').update(`${initPayId}:MHB-2026-1001:70000`).digest('hex'),
+          now
+        );
       }
-
-      // Record one initial verified payment for Muhammed Shafi (June cleared, July partial 200 -> 300 due, matching real state)
-      const initPayId = 'pay-seed-001';
-      db.prepare(`
-        INSERT INTO mahabah_payments (
-          id, payment_number, receipt_number, donor_id, academic_year_id, receiver_id, class_id,
-          total_amount_paise, allocated_amount_paise, unallocated_amount_paise, method, status,
-          allocation_mode, is_backdated, received_at_utc, recorded_at_utc, recorded_by_user_id
-        ) VALUES (?, 'PAY-2026-0001', 'MHB-2026-1001', 'dnr-shafi', 'ay-2026-2027', 'rec-thq-1', 'cls-thq', 70000, 70000, 0, 'CASH', 'COMPLETED', 'FIFO', 0, ?, ?, 'usr-rec-jazool')
-      `).run(initPayId, now, now);
-
-      db.prepare(`
-        INSERT INTO mahabah_payment_allocations (id, payment_id, monthly_due_id, allocated_amount_paise, allocation_mode, created_at_utc)
-        VALUES ('alloc-seed-1', ?, 'due-shafi-1', 50000, 'FIFO', ?), ('alloc-seed-2', ?, 'due-shafi-2', 20000, 'FIFO', ?)
-      `).run(initPayId, now, initPayId, now);
-
-      db.prepare(`UPDATE mahabah_monthly_dues SET paid_amount_paise = 50000, balance_amount_paise = 0, status = 'PAID', updated_at_utc = ? WHERE id = 'due-shafi-1'`).run(now);
-      db.prepare(`UPDATE mahabah_monthly_dues SET paid_amount_paise = 20000, balance_amount_paise = 30000, status = 'PARTIAL', updated_at_utc = ? WHERE id = 'due-shafi-2'`).run(now);
-
-      db.prepare(`
-        INSERT INTO mahabah_receipts (id, receipt_number, payment_id, verification_token, verification_hash, issued_at_utc)
-        VALUES ('rcp-seed-001', 'MHB-2026-1001', ?, ?, ?, ?)
-      `).run(
-        initPayId,
-        crypto.randomBytes(16).toString('hex'),
-        crypto.createHash('sha256').update(`${initPayId}:MHB-2026-1001:70000`).digest('hex'),
-        now
-      );
     }
 
     // 5. Idempotently ensure all 16 official union classes & default WhatsApp automation settings exist

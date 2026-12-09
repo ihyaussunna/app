@@ -284,7 +284,7 @@ export async function GET() {
       activeDonors: donorStats.active_donors || 0,
       totalStudents: studentStatsRow.total_students || 0,
       todayEntryPaise,
-      topClassCode: topClassRow?.code || 'NF3',
+      topClassCode: topClassRow && Number(topClassRow.recorded_paise || 0) > 0 ? topClassRow.code || '—' : '—',
       topClassPaise: Number(topClassRow?.recorded_paise || 0),
       totalReceivedPaise: payStats.total_received_paise || 0,
       totalPayments: payStats.total_payments || 0,

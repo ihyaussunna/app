@@ -89,8 +89,8 @@ export default function OverviewAnalyticsSection({
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Live
             </span>
           </div>
-          <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Total Collection</p>
-          <h3 className="mt-1 text-xl font-black text-slate-900">₹ {formatInr(metrics.totalReceivedPaise || 0)}</h3>
+          <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 font-display">Total Collection</p>
+          <h3 className="stat-number mt-1 text-2xl font-bold text-slate-900">₹ {formatInr(metrics.totalReceivedPaise || 0)}</h3>
         </div>
 
         <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -100,8 +100,8 @@ export default function OverviewAnalyticsSection({
             </div>
             <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-600">Active</span>
           </div>
-          <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Total Students</p>
-          <h3 className="mt-1 text-xl font-black text-slate-900">{(metrics.totalStudents || 0).toLocaleString('en-IN')}</h3>
+          <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 font-display">Total Students</p>
+          <h3 className="stat-number mt-1 text-2xl font-bold text-slate-900">{(metrics.totalStudents || 0).toLocaleString('en-IN')}</h3>
         </div>
 
         <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -111,8 +111,8 @@ export default function OverviewAnalyticsSection({
             </div>
             <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-[#0B4C8C]">Registered</span>
           </div>
-          <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Total Donors</p>
-          <h3 className="mt-1 text-xl font-black text-slate-900">{(metrics.totalDonors || 0).toLocaleString('en-IN')}</h3>
+          <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 font-display">Total Donors</p>
+          <h3 className="stat-number mt-1 text-2xl font-bold text-slate-900">{(metrics.totalDonors || 0).toLocaleString('en-IN')}</h3>
         </div>
 
         <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -122,8 +122,8 @@ export default function OverviewAnalyticsSection({
             </div>
             <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-700">Today</span>
           </div>
-          <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Today&apos;s Entry</p>
-          <h3 className="mt-1 text-xl font-black text-slate-900">₹ {formatInr(metrics.todayEntryPaise || 0)}</h3>
+          <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 font-display">Today&apos;s Entry</p>
+          <h3 className="stat-number mt-1 text-2xl font-bold text-slate-900">₹ {formatInr(metrics.todayEntryPaise || 0)}</h3>
         </div>
 
         <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -135,8 +135,8 @@ export default function OverviewAnalyticsSection({
               #1 Rank
             </span>
           </div>
-          <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Top Class</p>
-          <h3 className="mt-1 text-xl font-black text-slate-900">{topClassCode || 'NF3'}</h3>
+          <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 font-display">Top Class</p>
+          <h3 className="stat-number mt-1 text-2xl font-bold text-slate-900">{topClassCode || '—'}</h3>
         </div>
       </div>
 

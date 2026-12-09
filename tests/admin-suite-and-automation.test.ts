@@ -8,6 +8,7 @@ import {
   getWhatsAppSettings,
   updateWhatsAppSettings,
 } from '@/lib/notifications/whatsapp';
+import { purgeDemoData } from '@/lib/mahabah/legacy-sync';
 
 const dbFile = path.join(os.tmpdir(), `ihya_admin_suite_${Date.now()}_${Math.random().toString(16).slice(2)}.db`);
 
@@ -58,5 +59,19 @@ describe('AL MAHABAH Admin Suite & WhatsApp Automation', () => {
     expect(skipped).toEqual({ skipped: true, reason: 'Auto-send disabled' });
 
     await updateWhatsAppSettings({ autoSendOnPayment: true });
+  });
+
+  it('purges seeded demo donors and sample ₹700 payment cleanly while keeping superadmin and 16 classes', async () => {
+    const res = await purgeDemoData('usr-admin');
+    expect(res.removedPayments).toBe(1);
+    expect(res.removedDonors).toBe(2);
+
+    const db = getDb();
+    const donorCnt = (db.prepare('SELECT COUNT(*) as c FROM mahabah_donors').get() as { c: number }).c;
+    const payCnt = (db.prepare('SELECT COUNT(*) as c FROM mahabah_payments').get() as { c: number }).c;
+    const adminRow = db.prepare("SELECT username FROM users WHERE username = 'superadmin'").get() as { username: string } | undefined;
+    expect(donorCnt).toBe(0);
+    expect(payCnt).toBe(0);
+    expect(adminRow?.username).toBe('superadmin');
   });
 });

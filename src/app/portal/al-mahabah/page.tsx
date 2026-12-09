@@ -22,10 +22,12 @@ import {
   TrendingUp,
   Search,
   Send,
+  Database,
 } from 'lucide-react';
 import ReceiptPosterModal, { ReceiptPosterData } from '@/components/ReceiptPosterModal';
 import OverviewAnalyticsSection, { DailyChartPoint } from '@/components/al-mahabah/OverviewAnalyticsSection';
 import WhatsAppAutomationPanel from '@/components/al-mahabah/WhatsAppAutomationPanel';
+import LegacyDatabaseSyncPanel from '@/components/al-mahabah/LegacyDatabaseSyncPanel';
 import {
   ClassRankingsTab,
   ClassDashboardTab,
@@ -70,7 +72,8 @@ type AdminTab =
   | 'cashfree'
   | 'students'
   | 'student_stats'
-  | 'whatsapp';
+  | 'whatsapp'
+  | 'db_sync';
 
 export default function AlMahabahPortalPage() {
   const router = useRouter();
@@ -655,8 +658,11 @@ export default function AlMahabahPortalPage() {
       ],
     },
     {
-      title: 'AUTOMATION & MESSAGING',
-      items: [{ id: 'whatsapp', label: 'WhatsApp Automation', icon: MessageSquare }],
+      title: 'AUTOMATION & DATABASE',
+      items: [
+        { id: 'whatsapp', label: 'WhatsApp Automation', icon: MessageSquare },
+        { id: 'db_sync', label: 'Live DB Sync & Reset', icon: Database },
+      ],
     },
   ];
 
@@ -673,6 +679,7 @@ export default function AlMahabahPortalPage() {
     students: 'Students Directory',
     student_stats: 'Campaigner Performance Stats',
     whatsapp: 'WhatsApp Cloud Automation',
+    db_sync: 'Remove Demo & Sync Legacy MySQL',
   };
 
   const filteredDonors = donors.filter((d) => {
@@ -790,7 +797,7 @@ export default function AlMahabahPortalPage() {
           {activeTab === 'overview' && (
             <OverviewAnalyticsSection
               metrics={m}
-              topClassCode={String(dashboard.metrics ? (dashboard.metrics as Record<string, unknown>).topClassCode || 'NF3' : 'NF3')}
+              topClassCode={String(dashboard.metrics ? (dashboard.metrics as Record<string, unknown>).topClassCode || '—' : '—')}
               dailyChart={dailyChart}
               recentPayments={recentPayments}
               onNavigateTab={(t) => setActiveTab(t as AdminTab)}
@@ -842,6 +849,10 @@ export default function AlMahabahPortalPage() {
               onRefresh={loadAll}
               onToast={showToast}
             />
+          )}
+
+          {activeTab === 'db_sync' && (
+            <LegacyDatabaseSyncPanel csrfToken={csrfToken} onRefresh={loadAll} onToast={showToast} />
           )}
 
           {/* RECORD DONATION (FIFO & MANUAL + AUTO WHATSAPP) */}
