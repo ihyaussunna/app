@@ -725,7 +725,7 @@ export default function AlMahabahPortalPage() {
 
       {/* Obsidian-Midnight & Emerald Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col border-r border-slate-800/40 bg-gradient-to-b from-[#091526] via-[#0B1B2E] to-[#072026] text-slate-200 transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col border-r border-slate-800/40 bg-gradient-to-b from-[#091526] via-[#0B1B2E] to-[#072026] text-slate-200 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
