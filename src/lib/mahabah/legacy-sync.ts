@@ -46,6 +46,21 @@ function resolveLegacyConfig(override?: LegacyDbConnParams) {
   return { host, port, user, password, database };
 }
 
+export function toSafeIso(val: unknown, fallback: string, preferIstNoon = false): string {
+  if (!val) return fallback;
+  if (val instanceof Date) {
+    return Number.isNaN(val.getTime()) ? fallback : val.toISOString();
+  }
+  const s = String(val).trim();
+  if (!s || s.startsWith('0000-00-00') || s.toLowerCase() === 'invalid date') return fallback;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s) && preferIstNoon) {
+    const dt = new Date(`${s}T12:00:00+05:30`);
+    return Number.isNaN(dt.getTime()) ? fallback : dt.toISOString();
+  }
+  const dt = new Date(s);
+  return Number.isNaN(dt.getTime()) ? fallback : dt.toISOString();
+}
+
 function parseMonthIndexes(raw: string): number[] {
   if (!raw) return [];
   const tokens = raw
@@ -282,7 +297,7 @@ export async function syncFromLegacyMysql(actorUserId: string, override?: Legacy
         const username = getUserByUsername.get(baseUsername) ? `${baseUsername}_lgc${legacyId}` : baseUsername;
         const userId = `usr-lgc-rec-${legacyId}`;
         const recId = `rec-lgc-${legacyId}`;
-        const createdIso = r.created_at ? new Date(String(r.created_at)).toISOString() : now;
+        const createdIso = toSafeIso(r.created_at, now);
 
         insUser.run(userId, name, username, defaultPassHash, createdIso, now);
         insAccess.run(`upa-lgc-${legacyId}`, userId, actorUserId, createdIso, now);
@@ -326,10 +341,30 @@ export async function syncFromLegacyMysql(actorUserId: string, override?: Legacy
       let donorsCreated = 0;
       let paymentsImported = 0;
 
+      const existingDonorMap = new Map<string, string>();
+      for (const row of db.prepare('SELECT id, legacy_donor_key FROM mahabah_donors WHERE legacy_donor_key IS NOT NULL').all() as Array<{
+        id: string;
+        legacy_donor_key: string;
+      }>) {
+        existingDonorMap.set(row.legacy_donor_key, row.id);
+      }
+
+      const existingGatewayRefs = new Set<string>();
+      for (const row of db.prepare('SELECT gateway_reference FROM mahabah_payments WHERE gateway_reference IS NOT NULL').all() as Array<{
+        gateway_reference: string;
+      }>) {
+        existingGatewayRefs.add(row.gateway_reference);
+      }
+
+      const existingReceiptNos = new Set<string>();
+      for (const row of db.prepare('SELECT receipt_number FROM mahabah_payments').all() as Array<{ receipt_number: string }>) {
+        existingReceiptNos.add(row.receipt_number);
+      }
+
       for (const d of donations) {
         const legacyDonId = Number(d.id);
         const gatewayRef = `legacy_don_${legacyDonId}`;
-        if (findPayByGatewayRef.get(gatewayRef)) continue;
+        if (existingGatewayRefs.has(gatewayRef) || findPayByGatewayRef.get(gatewayRef)) continue;
 
         const amountPaise = Math.round(Number(d.amount || 0) * 100);
         if (amountPaise <= 0) continue;
@@ -340,12 +375,12 @@ export async function syncFromLegacyMysql(actorUserId: string, override?: Legacy
         const whatsapp = phoneClean.length >= 10 ? (phoneClean.length === 10 ? `91${phoneClean}` : phoneClean) : '0000000000';
         const dKey = `${donorName.toLowerCase()}_${whatsapp}`;
 
-        let donorRow = findDonorByKey.get(dKey) as { id: string } | undefined;
-        if (!donorRow) {
+        let donorIdResolved = existingDonorMap.get(dKey) || (findDonorByKey.get(dKey) as { id: string } | undefined)?.id;
+        if (!donorIdResolved) {
           const donorId = `dnr-lgc-${crypto.createHash('md5').update(dKey).digest('hex').slice(0, 12)}`;
           const donorCode = `DNR-LGC-${String(legacyDonId).padStart(4, '0')}`;
           const monthlyPaise = Math.max(10000, Math.min(amountPaise, 100000));
-          const createdIso = d.created_at ? new Date(String(d.created_at)).toISOString() : now;
+          const createdIso = toSafeIso(d.created_at, now);
 
           insDonor.run(
             donorId,
@@ -363,18 +398,20 @@ export async function syncFromLegacyMysql(actorUserId: string, override?: Legacy
           for (const m of ACADEMIC_MONTHS) {
             insDue.run(`due-${donorId}-${m.index}`, donorId, ay.id, m.index, m.name, monthlyPaise, monthlyPaise, createdIso, now);
           }
-          donorRow = { id: donorId };
+          existingDonorMap.set(dKey, donorId);
+          donorIdResolved = donorId;
           donorsCreated += 1;
         }
+        const donorRow = { id: donorIdResolved };
 
         const receiptNo = String(d.receipt_no || `MHB-LGC-${legacyDonId}`).trim();
-        const safeReceiptNo = db.prepare('SELECT id FROM mahabah_payments WHERE receipt_number = ?').get(receiptNo)
-          ? `${receiptNo}-${legacyDonId}`
-          : receiptNo;
+        const safeReceiptNo = existingReceiptNos.has(receiptNo) ? `${receiptNo}-${legacyDonId}` : receiptNo;
+        existingReceiptNos.add(safeReceiptNo);
+        existingGatewayRefs.add(gatewayRef);
         const payId = `pay-lgc-${legacyDonId}`;
         const payNo = `PAY-LGC-${String(legacyDonId).padStart(5, '0')}`;
-        const recordedIso = d.created_at ? new Date(String(d.created_at)).toISOString() : now;
-        const receivedIso = d.donation_date ? new Date(`${String(d.donation_date).slice(0, 10)}T12:00:00+05:30`).toISOString() : recordedIso;
+        const recordedIso = toSafeIso(d.created_at, now);
+        const receivedIso = toSafeIso(d.donation_date, recordedIso, true);
 
         const targetMonths = parseMonthIndexes(String(d.verified_months || d.donation_month || ''));
         const allocMode = targetMonths.length > 0 ? 'MANUAL' : 'FIFO';
@@ -470,7 +507,7 @@ export async function syncFromLegacyMysql(actorUserId: string, override?: Legacy
         if (amountPaise <= 0) continue;
 
         const hoNo = `LGC-HO-${legacyHoId}`;
-        const createdIso = h.created_at ? new Date(String(h.created_at)).toISOString() : now;
+        const createdIso = toSafeIso(h.created_at, now);
         const hoRes = insHo.run(
           `ho-lgc-${legacyHoId}`,
           hoNo,

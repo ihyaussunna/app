@@ -8,7 +8,7 @@ import {
   getWhatsAppSettings,
   updateWhatsAppSettings,
 } from '@/lib/notifications/whatsapp';
-import { purgeDemoData } from '@/lib/mahabah/legacy-sync';
+import { purgeDemoData, toSafeIso } from '@/lib/mahabah/legacy-sync';
 
 const dbFile = path.join(os.tmpdir(), `ihya_admin_suite_${Date.now()}_${Math.random().toString(16).slice(2)}.db`);
 
@@ -73,5 +73,14 @@ describe('AL MAHABAH Admin Suite & WhatsApp Automation', () => {
     expect(donorCnt).toBe(0);
     expect(payCnt).toBe(0);
     expect(adminRow?.username).toBe('superadmin');
+  });
+
+  it('parses MySQL Date instances and invalid dates safely in toSafeIso', () => {
+    const fb = '2026-12-09T00:00:00.000Z';
+    expect(toSafeIso(new Date('2026-12-08T10:15:00Z'), fb)).toBe('2026-12-08T10:15:00.000Z');
+    expect(toSafeIso('2026-12-08', fb, true)).toBe('2026-12-08T06:30:00.000Z');
+    expect(toSafeIso('0000-00-00', fb, true)).toBe(fb);
+    expect(toSafeIso(new Date('invalid'), fb)).toBe(fb);
+    expect(toSafeIso(null, fb)).toBe(fb);
   });
 });

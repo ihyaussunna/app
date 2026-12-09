@@ -90,6 +90,8 @@ export default function AlMahabahPortalPage() {
   const [payments, setPayments] = useState<Array<Record<string, unknown>>>([]);
   const [students, setStudents] = useState<Array<Record<string, unknown>>>([]);
   const [commitmentRequests, setCommitmentRequests] = useState<Array<Record<string, unknown>>>([]);
+  const [legacyInfo, setLegacyInfo] = useState<{ connected?: boolean; summary?: { receiversCount: number; donationsCount: number; totalCollectionInr: number } } | null>(null);
+  const [syncingLegacy, setSyncingLegacy] = useState(false);
   const [handoverData, setHandoverData] = useState<{
     handovers: Array<Record<string, unknown>>;
     unsubmittedCashPayments: Array<Record<string, unknown>>;
@@ -195,6 +197,28 @@ export default function AlMahabahPortalPage() {
       }
       if (stRes.ok) setStudents((await stRes.json()).students || []);
       if (crRes.ok) setCommitmentRequests((await crRes.json()).requests || []);
+
+      if (sJson.user?.globalRole === 'SUPER_ADMIN') {
+        const lgRes = await fetch('/api/al-mahabah/legacy-sync');
+        if (lgRes.ok) setLegacyInfo(await lgRes.json());
+      }
+    }
+  };
+
+  const handleInstantLegacySync = async () => {
+    setSyncingLegacy(true);
+    const r = await fetch('/api/al-mahabah/legacy-sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrfToken },
+      body: JSON.stringify({ action: 'sync_now' }),
+    });
+    const d = await r.json();
+    setSyncingLegacy(false);
+    if (r.ok) {
+      showToast(`Live Sync Complete: ${d.synced.receiversSynced} students, ${d.synced.donorsCreated} donors, ${d.synced.paymentsImported} donations!`);
+      loadAll();
+    } else {
+      showToast('Sync Error: ' + (d.error || 'Could not sync'));
     }
   };
 
@@ -775,6 +799,15 @@ export default function AlMahabahPortalPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {legacyInfo?.connected && (
+              <button
+                onClick={handleInstantLegacySync}
+                disabled={syncingLegacy}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B4C8C] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#166EB4] disabled:opacity-60"
+              >
+                <Database className="h-3.5 w-3.5" /> {syncingLegacy ? 'Syncing...' : 'Sync Live DB'}
+              </button>
+            )}
             <span className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 sm:inline-flex">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Live System
             </span>
@@ -791,6 +824,28 @@ export default function AlMahabahPortalPage() {
           {toast && (
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-800 shadow-sm">
               {toast}
+            </div>
+          )}
+
+          {activeTab === 'overview' && (m.totalDonors || 0) === 0 && legacyInfo?.connected && legacyInfo.summary && (
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-blue-200 bg-blue-50/90 p-5 shadow-sm">
+              <div>
+                <p className="text-xs font-extrabold text-[#0B4C8C]">
+                  ✅ Connected to Live Mahabha MySQL (`u788415270_mahabha`)
+                </p>
+                <p className="mt-1 text-xs text-slate-700">
+                  Found <strong>{legacyInfo.summary.receiversCount.toLocaleString('en-IN')} students</strong>,{' '}
+                  <strong>{legacyInfo.summary.donationsCount.toLocaleString('en-IN')} donations</strong> totaling{' '}
+                  <strong>₹{legacyInfo.summary.totalCollectionInr.toLocaleString('en-IN')}</strong>. Click to sync into this portal now.
+                </p>
+              </div>
+              <button
+                onClick={handleInstantLegacySync}
+                disabled={syncingLegacy}
+                className="rounded-xl bg-[#0B4C8C] px-5 py-2.5 text-xs font-bold text-white shadow hover:bg-[#166EB4] disabled:opacity-60"
+              >
+                {syncingLegacy ? 'Syncing Real Data...' : 'Sync All Real Data Now'}
+              </button>
             </div>
           )}
 
