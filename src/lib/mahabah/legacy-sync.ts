@@ -37,6 +37,30 @@ const MONTH_ALIASES: Record<string, number> = {
   march: 10,
 };
 
+/**
+ * Parses the legacy `month_plan` column (e.g. "100/MONTH", "200", "One Time Payment")
+ * into monthly commitment paise. Falls back to dividing total amount by paid month count
+ * when `month_plan` has no numeric value.
+ */
+export function parseMonthlyPlanPaise(
+  monthPlanRaw: unknown,
+  amountPaise: number,
+  monthCount: number
+): number {
+  const raw = String(monthPlanRaw ?? '').trim();
+  const match = raw.match(/(\d+(?:\.\d+)?)/);
+  if (match) {
+    const rupees = Number(match[1]);
+    if (Number.isFinite(rupees) && rupees > 0) {
+      return Math.round(rupees * 100);
+    }
+  }
+  if (monthCount > 1 && amountPaise > 0) {
+    return Math.max(10000, Math.round(amountPaise / monthCount));
+  }
+  return Math.max(10000, Math.min(amountPaise, 100000));
+}
+
 function resolveLegacyConfig(override?: LegacyDbConnParams) {
   const host = (override?.host || process.env.LEGACY_DB_HOST || 'localhost').trim();
   const port = Number(override?.port || process.env.LEGACY_DB_PORT || 3306);
@@ -379,7 +403,11 @@ export async function syncFromLegacyMysql(actorUserId: string, override?: Legacy
         if (!donorIdResolved) {
           const donorId = `dnr-lgc-${crypto.createHash('md5').update(dKey).digest('hex').slice(0, 12)}`;
           const donorCode = `DNR-LGC-${String(legacyDonId).padStart(4, '0')}`;
-          const monthlyPaise = Math.max(10000, Math.min(amountPaise, 100000));
+          const monthlyPaise = parseMonthlyPlanPaise(
+            d.month_plan,
+            amountPaise,
+            parseMonthIndexes(String(d.verified_months || d.donation_month || '')).length
+          );
           const createdIso = toSafeIso(d.created_at, now);
 
           insDonor.run(

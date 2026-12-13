@@ -8,7 +8,7 @@ import {
   getWhatsAppSettings,
   updateWhatsAppSettings,
 } from '@/lib/notifications/whatsapp';
-import { purgeDemoData, toSafeIso } from '@/lib/mahabah/legacy-sync';
+import { parseMonthlyPlanPaise, purgeDemoData, toSafeIso } from '@/lib/mahabah/legacy-sync';
 
 const dbFile = path.join(os.tmpdir(), `ihya_admin_suite_${Date.now()}_${Math.random().toString(16).slice(2)}.db`);
 
@@ -95,5 +95,13 @@ describe('AL MAHABAH Admin Suite & WhatsApp Automation', () => {
       ) VALUES ('ho-test-1', 'LGC-HO-TEST', 'rec-ho-test', 'cls-thq', 'ADMIN_DEPOSITED', 50000, 50000, 50000, 'Verified', 'LEGACY-PORTAL', 'SLIP-1', '2026-12-09T00:00:00.000Z', '2026-12-09T00:00:00.000Z', '2026-12-09T00:00:00.000Z')
     `).run();
     expect(Number(res.changes)).toBe(1);
+  });
+
+  it('parses legacy month_plan strings into exact monthly paise', () => {
+    expect(parseMonthlyPlanPaise('100/MONTH', 60000, 4)).toBe(10000);
+    expect(parseMonthlyPlanPaise('200/MONTH', 80000, 4)).toBe(20000);
+    expect(parseMonthlyPlanPaise('500', 50000, 1)).toBe(50000);
+    expect(parseMonthlyPlanPaise('One Time Payment', 60000, 4)).toBe(15000);
+    expect(parseMonthlyPlanPaise('', 25000, 1)).toBe(25000);
   });
 });
