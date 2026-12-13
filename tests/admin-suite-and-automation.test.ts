@@ -101,7 +101,7 @@ describe('AL MAHABAH Admin Suite & WhatsApp Automation', () => {
     expect(parseMonthlyPlanPaise('100/MONTH', 60000, 4)).toBe(10000);
     expect(parseMonthlyPlanPaise('200/MONTH', 80000, 4)).toBe(20000);
     expect(parseMonthlyPlanPaise('500', 50000, 1)).toBe(50000);
-    expect(parseMonthlyPlanPaise('One Time Payment', 60000, 4)).toBe(15000);
+    expect(parseMonthlyPlanPaise('One Time Payment', 60000, 4)).toBe(0);
     expect(parseMonthlyPlanPaise('', 25000, 1)).toBe(25000);
   });
 });

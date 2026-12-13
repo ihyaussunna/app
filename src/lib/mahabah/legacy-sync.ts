@@ -48,6 +48,9 @@ export function parseMonthlyPlanPaise(
   monthCount: number
 ): number {
   const raw = String(monthPlanRaw ?? '').trim();
+  if (raw.toLowerCase().includes('one time')) {
+    return 0;
+  }
   const match = raw.match(/(\d+(?:\.\d+)?)/);
   if (match) {
     const rupees = Number(match[1]);
@@ -444,30 +447,55 @@ export async function syncFromLegacyMysql(actorUserId: string, override?: Legacy
         const targetMonths = parseMonthIndexes(String(d.verified_months || d.donation_month || ''));
         const allocMode = targetMonths.length > 0 ? 'MANUAL' : 'FIFO';
 
-        // Allocate cleanly across matched months or oldest unpaid months
+        // Allocate evenly across explicitly paid months (e.g. ₹600 for 3 months = ₹200/mo),
+        // or FIFO across unpaid months when no specific months are listed.
         let remaining = amountPaise;
         let allocated = 0;
         const pendingAllocs: Array<{ dueId: string; addPaise: number; newPaid: number; newBal: number; statusAfter: string }> = [];
 
-        const monthOrder = targetMonths.length > 0 ? targetMonths : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-        for (const mIdx of monthOrder) {
-          if (remaining <= 0) break;
-          const due = getDueRow.get(donorRow.id, ay.id, mIdx) as
-            | { id: string; due_amount_paise: number; paid_amount_paise: number; balance_amount_paise: number }
-            | undefined;
-          if (!due || due.balance_amount_paise <= 0) continue;
-          const take = Math.min(remaining, due.balance_amount_paise);
-          const newPaid = due.paid_amount_paise + take;
-          const newBal = Math.max(0, due.due_amount_paise - newPaid);
-          pendingAllocs.push({
-            dueId: due.id,
-            addPaise: take,
-            newPaid,
-            newBal,
-            statusAfter: newBal === 0 ? 'PAID' : 'PARTIAL',
-          });
-          remaining -= take;
-          allocated += take;
+        if (targetMonths.length > 0) {
+          const perMonth = Math.floor(amountPaise / targetMonths.length);
+          let extra = amountPaise - perMonth * targetMonths.length;
+          for (const mIdx of targetMonths) {
+            const due = getDueRow.get(donorRow.id, ay.id, mIdx) as
+              | { id: string; due_amount_paise: number; paid_amount_paise: number; balance_amount_paise: number }
+              | undefined;
+            if (!due) continue;
+            const take = perMonth + (extra > 0 ? 1 : 0);
+            if (extra > 0) extra -= 1;
+            if (take <= 0) continue;
+            const newPaid = due.paid_amount_paise + take;
+            const newBal = Math.max(0, due.due_amount_paise - newPaid);
+            pendingAllocs.push({
+              dueId: due.id,
+              addPaise: take,
+              newPaid,
+              newBal,
+              statusAfter: newBal === 0 ? 'PAID' : 'PARTIAL',
+            });
+            remaining -= take;
+            allocated += take;
+          }
+        } else {
+          for (const mIdx of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+            if (remaining <= 0) break;
+            const due = getDueRow.get(donorRow.id, ay.id, mIdx) as
+              | { id: string; due_amount_paise: number; paid_amount_paise: number; balance_amount_paise: number }
+              | undefined;
+            if (!due || due.balance_amount_paise <= 0) continue;
+            const take = Math.min(remaining, due.balance_amount_paise);
+            const newPaid = due.paid_amount_paise + take;
+            const newBal = Math.max(0, due.due_amount_paise - newPaid);
+            pendingAllocs.push({
+              dueId: due.id,
+              addPaise: take,
+              newPaid,
+              newBal,
+              statusAfter: newBal === 0 ? 'PAID' : 'PARTIAL',
+            });
+            remaining -= take;
+            allocated += take;
+          }
         }
 
         insPay.run(

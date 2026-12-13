@@ -1078,7 +1078,7 @@ export default function AlMahabahPortalPage() {
                         <span className="font-mono text-[10px] font-bold text-teal-700 dark:text-emerald-400">{d.donor_code}</span>
                         <h4 className="text-sm font-extrabold text-slate-900 dark:text-white">{d.name}</h4>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          WhatsApp: {d.whatsapp} • Commitment: ₹{(d.monthly_commitment_paise / 100).toFixed(0)}/mo
+                          WhatsApp: {d.whatsapp} • {d.monthly_commitment_paise === 0 ? 'Plan: One Time Payment' : `Commitment: ₹${(d.monthly_commitment_paise / 100).toFixed(0)}/mo`}
                         </p>
                       </div>
                       <div className="flex items-center gap-3 text-right text-xs">
@@ -1098,21 +1098,48 @@ export default function AlMahabahPortalPage() {
                       </div>
                     </div>
                     <div className="mt-3 grid grid-cols-5 gap-1.5 text-center text-[10px] sm:grid-cols-10">
-                      {d.dues.map((due) => (
-                        <div
-                          key={due.id}
-                          className={`rounded-lg p-1.5 font-bold ${
-                            due.status === 'PAID'
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300'
-                              : due.status === 'PARTIAL'
-                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
-                              : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                          }`}
-                        >
-                          <div>{due.month_name.slice(0, 3)}</div>
-                          <div className="stat-number">₹{(due.balance_amount_paise / 100).toFixed(0)}</div>
-                        </div>
-                      ))}
+                      {d.dues.map((due: any) => {
+                        const isPaid = due.paid_amount_paise > 0;
+                        const isOneTime = d.monthly_commitment_paise === 0;
+                        const paidDateLabel =
+                          isPaid && due.payment_date_utc
+                            ? new Date(due.payment_date_utc).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
+                            : null;
+                        return (
+                          <div
+                            key={due.id}
+                            title={
+                              isPaid
+                                ? `${due.month_name}: Paid ₹${(due.paid_amount_paise / 100).toFixed(0)}${due.receipt_number ? ` • ${due.receipt_number}` : ''}${paidDateLabel ? ` • ${paidDateLabel}` : ''}`
+                                : isOneTime
+                                ? `${due.month_name}: One Time Payment`
+                                : `${due.month_name}: Plan ₹${(due.due_amount_paise / 100).toFixed(0)}`
+                            }
+                            className={`rounded-lg p-1.5 font-bold ${
+                              due.status === 'PAID'
+                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300'
+                                : due.status === 'PARTIAL'
+                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+                                : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                            }`}
+                          >
+                            <div>{due.month_name.slice(0, 3)}</div>
+                            <div className="stat-number">
+                              {isPaid
+                                ? `₹${(due.paid_amount_paise / 100).toFixed(0)}`
+                                : isOneTime
+                                ? '—'
+                                : `₹${(due.due_amount_paise / 100).toFixed(0)}`}
+                            </div>
+                            {paidDateLabel && (
+                              <div className="mt-0.5 text-[8px] font-medium opacity-80">{paidDateLabel}</div>
+                            )}
+                            {isPaid && due.receipt_number && (
+                              <div className="truncate font-mono text-[8px] opacity-75">{due.receipt_number}</div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 ))}

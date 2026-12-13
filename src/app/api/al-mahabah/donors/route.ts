@@ -72,10 +72,26 @@ export async function GET(req: Request) {
     .all(...args) as Array<Record<string, unknown>>;
 
   const duesStmt = db.prepare(`
-    SELECT id, month_index, month_name, due_amount_paise, paid_amount_paise, balance_amount_paise, status
-    FROM mahabah_monthly_dues
-    WHERE donor_id = ?
-    ORDER BY month_index ASC
+    SELECT md.id, md.month_index, md.month_name, md.due_amount_paise, md.paid_amount_paise, md.balance_amount_paise, md.status,
+      (
+        SELECT mp.receipt_number
+        FROM mahabah_payment_allocations mpa
+        JOIN mahabah_payments mp ON mp.id = mpa.payment_id
+        WHERE mpa.monthly_due_id = md.id AND mp.status = 'COMPLETED'
+        ORDER BY mp.received_at_utc DESC, mpa.created_at_utc DESC
+        LIMIT 1
+      ) as receipt_number,
+      (
+        SELECT mp.received_at_utc
+        FROM mahabah_payment_allocations mpa
+        JOIN mahabah_payments mp ON mp.id = mpa.payment_id
+        WHERE mpa.monthly_due_id = md.id AND mp.status = 'COMPLETED'
+        ORDER BY mp.received_at_utc DESC, mpa.created_at_utc DESC
+        LIMIT 1
+      ) as payment_date_utc
+    FROM mahabah_monthly_dues md
+    WHERE md.donor_id = ?
+    ORDER BY md.month_index ASC
   `);
 
   const enriched = donors.map((d) => ({
