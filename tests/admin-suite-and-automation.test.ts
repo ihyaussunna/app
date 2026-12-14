@@ -9,6 +9,7 @@ import {
   updateWhatsAppSettings,
 } from '@/lib/notifications/whatsapp';
 import { parseMonthlyPlanPaise, purgeDemoData, toSafeIso } from '@/lib/mahabah/legacy-sync';
+import { createDonorPortalToken, verifyDonorPortalToken } from '@/lib/mahabah/donor-portal-token';
 
 const dbFile = path.join(os.tmpdir(), `ihya_admin_suite_${Date.now()}_${Math.random().toString(16).slice(2)}.db`);
 
@@ -103,5 +104,12 @@ describe('AL MAHABAH Admin Suite & WhatsApp Automation', () => {
     expect(parseMonthlyPlanPaise('500', 50000, 1)).toBe(50000);
     expect(parseMonthlyPlanPaise('One Time Payment', 60000, 4)).toBe(0);
     expect(parseMonthlyPlanPaise('', 25000, 1)).toBe(25000);
+  });
+
+  it('creates and verifies HMAC-signed donor portal tokens', () => {
+    const token = createDonorPortalToken('dnr-lgc-1648');
+    expect(verifyDonorPortalToken(token)).toBe('dnr-lgc-1648');
+    expect(verifyDonorPortalToken(`${token}tampered`)).toBeNull();
+    expect(verifyDonorPortalToken('invalid')).toBeNull();
   });
 });

@@ -10,6 +10,7 @@ import {
   updateWhatsAppSettings,
 } from '@/lib/notifications/whatsapp';
 import { formatIST } from '@/lib/time';
+import { createDonorPortalToken } from '@/lib/mahabah/donor-portal-token';
 
 const sendWaSchema = z.object({
   action: z.literal('send_single').optional(),
@@ -147,7 +148,7 @@ export async function POST(req: Request) {
     const parsed = batchRemindersSchema.safeParse(rawBody);
     if (!parsed.success) return NextResponse.json({ error: 'Invalid batch reminder payload' }, { status: 400 });
 
-    const whereParts = ['d.is_active = 1', 'md.balance_amount_paise > 0'];
+    const whereParts = ['d.is_active = 1', 'md.balance_amount_paise > 0', 'mc.monthly_amount_paise > 0'];
     const args: Array<string | number> = [];
     if (parsed.data.classId) {
       whereParts.push('r.class_id = ?');
@@ -160,8 +161,11 @@ export async function POST(req: Request) {
 
     const candidates = db
       .prepare(`
-        SELECT DISTINCT d.id as donor_id, d.name, d.whatsapp, d.phone, SUM(md.balance_amount_paise) as pending_paise
+        SELECT DISTINCT d.id as donor_id, d.name, d.whatsapp, d.phone,
+          SUM(md.balance_amount_paise) as pending_paise,
+          MIN(md.month_name) as month_name
         FROM mahabah_donors d
+        JOIN mahabah_commitments mc ON mc.donor_id = d.id AND mc.is_active = 1
         JOIN mahabah_monthly_dues md ON md.donor_id = d.id
         LEFT JOIN mahabah_receivers r ON r.id = d.assigned_receiver_id
         WHERE ${whereParts.join(' AND ')}
@@ -169,8 +173,16 @@ export async function POST(req: Request) {
         ORDER BY pending_paise DESC
         LIMIT ?
       `)
-      .all(...args, parsed.data.limit) as Array<{ donor_id: string; name: string; whatsapp: string; phone: string | null; pending_paise: number }>;
+      .all(...args, parsed.data.limit) as Array<{
+        donor_id: string;
+        name: string;
+        whatsapp: string;
+        phone: string | null;
+        pending_paise: number;
+        month_name: string;
+      }>;
 
+    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://app.ihyaussunna.in').replace(/\/+$/, '');
     let sentCount = 0;
     let failedCount = 0;
     let skippedCount = 0;
@@ -180,6 +192,7 @@ export async function POST(req: Request) {
         skippedCount += 1;
         continue;
       }
+      const portalUrl = `${appUrl}/donor/${createDonorPortalToken(c.donor_id)}`;
       const res = await dispatchWhatsAppMessage({
         recipientPhone: targetPhone,
         messageType: 'MONTHLY_REMINDER',
